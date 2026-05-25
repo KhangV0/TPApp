@@ -30,7 +30,6 @@ namespace TPApp.Controllers
         {
 
             var p = await _context.Contents
-                .AsNoTracking()
                 .Where(x => x.Id == id && x.StatusId == 3)
                 .OrderByDescending(x => x.PublishedDate)
                 .FirstOrDefaultAsync();
@@ -73,7 +72,8 @@ namespace TPApp.Controllers
             }
             else
             {
-                var sessionView = HttpContext.Session.GetString("ViewNews");
+                var sessionKey = $"ViewNews_{p.Id}";
+                var sessionView = HttpContext.Session.GetString(sessionKey);
                 var updateTime = _config.GetValue<int>("SettingTimeUpdatePageView");
 
                 if (sessionView == null ||
@@ -81,7 +81,7 @@ namespace TPApp.Controllers
                 {
                     p.Viewed += 1;
                     await _context.SaveChangesAsync();
-                    HttpContext.Session.SetString("ViewNews", DateTime.Now.ToString());
+                    HttpContext.Session.SetString(sessionKey, DateTime.Now.ToString());
                 }
             }
 
