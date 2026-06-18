@@ -304,6 +304,10 @@ $(function(){
             uploadUrl: '@Url.Action("Upload", "Upload", new { area = "Cms" })',
             withCredentials: true
         },
+        // Enable YouTube/media embed preview in saved HTML
+        mediaEmbed: {
+            previewsInData: true
+        },
         table: {
             contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
         }

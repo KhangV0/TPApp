@@ -1,4 +1,4 @@
-﻿@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css');
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css');
 
 
 .logo-star {
@@ -4466,4 +4466,15 @@ header {
     margin-right: auto;
     width: 100%;
     max-width: 150px;
+}
+
+/* Enable YouTube/media embed preview in saved HTML */
+.content-text figure.media {
+    margin: 20px 0;
+}
+.content-text figure.media iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border: 0;
 }
