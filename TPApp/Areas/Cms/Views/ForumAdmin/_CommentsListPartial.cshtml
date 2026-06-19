@@ -1,0 +1,143 @@
+@using TPApp.Entities
+@model List<CommentsYCTB>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover mb-0 align-middle">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width: 50px;">
+                    <div class="form-check d-flex justify-content-center">
+                        <input class="form-check-input" type="checkbox" id="chkAll">
+                    </div>
+                </th>
+                <th style="width: 250px;">Người gửi</th>
+                <th>Nội dung trả lời</th>
+                <th class="text-center" style="width: 120px;">Bài thảo luận</th>
+                <th class="text-center" style="width: 120px;">Trạng thái</th>
+                <th class="text-center" style="width: 150px;">Ngày gửi</th>
+                <th class="text-center" style="width: 150px;">Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-2x mb-2 opacity-50"></i><br />
+                        Không tìm thấy bình luận nào.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center">
+                            <div class="form-check d-flex justify-content-center">
+                                <input class="form-check-input chkRow" type="checkbox" value="@item.CommentYCTBId">
+                            </div>
+                        </td>
+                        <td>
+                            <strong>@item.Name</strong><br />
+                            <small class="text-muted"><i class="fas fa-envelope"></i> @item.Email</small>
+                        </td>
+                        <td>
+                            <div style="max-height:60px; overflow:hidden; text-overflow: ellipsis;" class="small">
+                                @Html.Raw(item.Contents)
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <a href="/chi-tiet-thao-luan-@(item.TargetId).html" target="_blank" class="btn btn-sm btn-outline-info" title="Xem bài viết gốc">
+                                <i class="fas fa-external-link-alt"></i> #@item.TargetId
+                            </a>
+                        </td>
+                        <td class="text-center">
+                            @if (item.StatusId == 3)
+                            {
+                                <span class="badge bg-success">Đã xuất bản</span>
+                            }
+                            else if (item.StatusId == 2)
+                            {
+                                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                            }
+                            else if (item.StatusId == 1)
+                            {
+                                <span class="badge bg-secondary">Đã ẩn</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Khác (@item.StatusId)</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @item.Created.ToString("dd/MM/yyyy")<br />
+                            <small class="text-muted">@item.Created.ToString("HH:mm")</small>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                @if (item.StatusId != 3)
+                                {
+                                    <form asp-action="UpdateCommentStatus" method="post" style="display:inline;" class="me-1">
+                                        <input type="hidden" name="id" value="@item.CommentYCTBId" />
+                                        <button type="submit" name="statusId" value="3" class="btn btn-success" title="Duyệt / Xuất bản">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                }
+                                @if (item.StatusId != 1)
+                                {
+                                    <form asp-action="UpdateCommentStatus" method="post" style="display:inline;" class="me-1">
+                                        <input type="hidden" name="id" value="@item.CommentYCTBId" />
+                                        <button type="submit" name="statusId" value="1" class="btn btn-warning" title="Ẩn">
+                                            <i class="fas fa-eye-slash"></i>
+                                        </button>
+                                    </form>
+                                }
+                                <button type="button" class="btn btn-danger btn-del" data-id="@item.CommentYCTBId" title="Xóa">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (ViewBag.TotalPages != null && ViewBag.TotalPages > 1)
+{
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="small text-muted">
+            Hiển thị trang @ViewBag.CurrentPage / @ViewBag.TotalPages (Tổng: <span id="partialTotalCount">@ViewBag.TotalCount</span> dòng)
+        </div>
+        <ul class="pagination pagination-sm m-0">
+            <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="1"><i class="fas fa-angle-double-left"></i></a>
+            </li>
+            <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="@(ViewBag.CurrentPage - 1)"><i class="fas fa-angle-left"></i></a>
+            </li>
+            
+            @{
+                int start = Math.Max(1, ViewBag.CurrentPage - 2);
+                int end = Math.Min(ViewBag.TotalPages, ViewBag.CurrentPage + 2);
+            }
+            @for (int p = start; p <= end; p++)
+            {
+                <li class="page-item @(p == ViewBag.CurrentPage ? "active" : "")">
+                    <a class="page-link ajax-page" href="#" data-page="@p">@p</a>
+                </li>
+            }
+
+            <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="@(ViewBag.CurrentPage + 1)"><i class="fas fa-angle-right"></i></a>
+            </li>
+            <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="@ViewBag.TotalPages"><i class="fas fa-angle-double-right"></i></a>
+            </li>
+        </ul>
+    </div>
+}
+<span id="partialTotalCount" class="d-none">@ViewBag.TotalCount</span>

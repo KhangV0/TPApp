@@ -1,0 +1,87 @@
+@using TPApp.Entities
+@model List<ForumYCDV>
+
+@{
+    ViewData["Title"] = "Quản lý thảo luận (Dịch vụ tư vấn)";
+}
+
+<div class="card card-outline card-info shadow-sm">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <h3 class="card-title mb-0">
+            <i class="fas fa-list me-1"></i> @ViewData["Title"]
+        </h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ngày gửi</th>
+                    <th>Người gửi</th>
+                    <th>Tiêu đề</th>
+                    <th>Nội dung</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.ForumYCDVId</td>
+                        <td>@item.Created?.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @item.FullName <br/>
+                            <small>@item.Email | @item.Phone</small>
+                        </td>
+                        <td>@item.Title</td>
+                        <td><div style="max-height:100px; overflow:hidden;">@Html.Raw(item.NoiDung)</div></td>
+                        <td>
+                            @if (item.StatusId == 3)
+                            {
+                                <span class="badge bg-success">Đã duyệt</span>
+                            }
+                            else if (item.StatusId == 2)
+                            {
+                                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Khác (@item.StatusId)</span>
+                            }
+                        </td>
+                        <td>
+                            <form asp-action="UpdateTopicStatus" method="post" style="display:inline;">
+                                <input type="hidden" name="id" value="@item.ForumYCDVId" />
+                                <input type="hidden" name="type" value="2" />
+                                @if (item.StatusId != 3)
+                                {
+                                    <button type="submit" name="statusId" value="3" class="btn btn-sm btn-success">Duyệt</button>
+                                }
+                                @if (item.StatusId != 1)
+                                {
+                                    <button type="submit" name="statusId" value="1" class="btn btn-sm btn-danger">Từ chối / Ẩn</button>
+                                }
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (ViewBag.TotalPages != null && ViewBag.TotalPages > 1)
+    {
+        <div class="card-footer clearfix">
+            <ul class="pagination pagination-sm m-0 float-right">
+                @for (int p = 1; p <= ViewBag.TotalPages; p++)
+                {
+                    <li class="page-item @(p == ViewBag.CurrentPage ? "active" : "")">
+                        <a class="page-link" href="?page=@p">@p</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

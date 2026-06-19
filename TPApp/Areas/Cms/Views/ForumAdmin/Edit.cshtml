@@ -1,0 +1,162 @@
+@model TPApp.Entities.ForumYCTB
+@{
+    ViewData["Title"] = "Chi tiết thảo luận";
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card card-outline card-primary shadow-sm mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Nội dung Thảo luận</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ForumYCTBId" />
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tiêu đề</label>
+                        <input asp-for="Title" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Lĩnh vực ứng dụng</label>
+                        <div class="row g-2">
+                            @if (ViewBag.LinhVucList != null)
+                            {
+                                var linhVucs = (IEnumerable<dynamic>)ViewBag.LinhVucList;
+                                var currentCats = Model.CategoryId?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+                                foreach (var item in linhVucs)
+                                {
+                                    string idStr = item.Id.ToString();
+                                    var chk = currentCats.Contains(idStr) ? "checked" : "";
+                                    <div class="col-md-6 col-lg-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input chk-linhvuc" type="checkbox" name="categoryIds"
+                                                   value="@item.Id" id="cat_@item.Id" @chk />
+                                            <label class="form-check-label" for="cat_@item.Id">@item.Title</label>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nội dung</label>
+                        <textarea asp-for="NoiDung" id="editorNoiDung" class="form-control ck-editor-field" rows="20"></textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Họ tên</label>
+                            <input asp-for="FullName" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Trạng thái</label>
+                            <select asp-for="StatusId" class="form-select">
+                                <option value="2">Chờ duyệt</option>
+                                <option value="3">Đã xuất bản</option>
+                                <option value="1">Đã ẩn/Từ chối</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-times"></i> Hủy</a>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Cập nhật & Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card card-outline card-info shadow-sm mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Bình luận / Trả lời</h3>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @if (ViewBag.Comments != null)
+                    {
+                        var comments = (List<TPApp.Entities.CommentsYCTB>)ViewBag.Comments;
+                        if (!comments.Any())
+                        {
+                            <li class="list-group-item text-muted text-center py-4">Chưa có bình luận nào.</li>
+                        }
+                        else
+                        {
+                            foreach (var c in comments)
+                            {
+                                <li class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <strong>@c.Name</strong>
+                                        <small class="text-muted">@c.Created.ToString("dd/MM/yyyy HH:mm")</small>
+                                    </div>
+                                    <p class="mb-1 small">@Html.Raw(c.Contents)</p>
+                                    <div class="text-end">
+                                        @if (c.StatusId == 3)
+                                        {
+                                            <span class="badge bg-success">Đã xuất bản</span>
+                                            <form asp-action="UpdateCommentStatus" method="post" style="display:inline;">
+                                                <input type="hidden" name="id" value="@c.CommentYCTBId" />
+                                                <button type="submit" name="statusId" value="1" class="btn btn-sm btn-outline-danger py-0 px-1" title="Ẩn"><i class="fas fa-eye-slash"></i></button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                            <form asp-action="UpdateCommentStatus" method="post" style="display:inline;">
+                                                <input type="hidden" name="id" value="@c.CommentYCTBId" />
+                                                <button type="submit" name="statusId" value="3" class="btn btn-sm btn-outline-success py-0 px-1" title="Duyệt"><i class="fas fa-check"></i></button>
+                                            </form>
+                                        }
+                                    </div>
+                                </li>
+                            }
+                        }
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/super-build/ckeditor.js"></script>
+    <script>
+        $(function () {
+            var ckRemovePlugins = [
+                'ExportPdf', 'ExportWord', 'AIAssistant', 'CKBox', 'CKFinder', 'EasyImage',
+                'MultiLevelList', 'RealTimeCollaborativeComments', 'RealTimeCollaborativeTrackChanges',
+                'RealTimeCollaborativeRevisionHistory', 'PresenceList', 'Comments', 'TrackChanges',
+                'TrackChangesData', 'RevisionHistory', 'Pagination', 'WProofreader', 'MathType',
+                'SlashCommand', 'Template', 'DocumentOutline', 'FormatPainter', 'TableOfContents',
+                'PasteFromOfficeEnhanced', 'CaseChange'
+            ];
+            var ckConfig = {
+                simpleUpload: { uploadUrl: '/cms/Upload/Upload', withCredentials: true },
+                toolbar: ['heading', '|', 'bold', 'italic', 'fontColor', 'fontBackgroundColor', '|',
+                    'link', 'bulletedList', 'numberedList', '|',
+                    'imageUpload', 'blockQuote', 'insertTable', 'undo', 'redo'],
+                removePlugins: ckRemovePlugins
+            };
+
+            var editorEl = document.getElementById('editorNoiDung');
+            if (editorEl) {
+                CKEDITOR.ClassicEditor.create(editorEl, ckConfig)
+                    .then(editor => {
+                        window.editorNoiDung = editor;
+                    })
+                    .catch(err => { console.error(err); });
+            }
+
+            $('form').on('submit', function () {
+                if (window.editorNoiDung) {
+                    $('#editorNoiDung').val(window.editorNoiDung.getData());
+                }
+            });
+        });
+    </script>
+}

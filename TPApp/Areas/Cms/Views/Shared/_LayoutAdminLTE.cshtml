@@ -205,6 +205,32 @@
                         </a>
                     </li>
 
+                    <li class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "ForumAdmin" ? "menu-open" : "")">
+                        <a href="#" class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ForumAdmin" ? "active" : "")">
+                            <i class="nav-icon fas fa-people-group"></i>
+                            <p>
+                                Quản lý Thảo luận
+                                <i class="nav-arrow fas fa-angle-right"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="ForumAdmin" asp-action="Index"
+                                   class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" && ViewContext.RouteData.Values["controller"]?.ToString() == "ForumAdmin" ? "active" : "")">
+                                    <i class="nav-icon far fa-circle"></i>
+                                    <p>Chủ đề</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="ForumAdmin" asp-action="Comments"
+                                   class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Comments" && ViewContext.RouteData.Values["controller"]?.ToString() == "ForumAdmin" ? "active" : "")">
+                                    <i class="nav-icon far fa-circle"></i>
+                                    <p>Câu trả lời</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
                     <li class="nav-item">
                         <a asp-area="Cms" asp-controller="FeedbackAdmin" asp-action="Index"
                            class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "FeedbackAdmin" ? "active" : "")">

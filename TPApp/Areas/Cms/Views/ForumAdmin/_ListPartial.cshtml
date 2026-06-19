@@ -1,0 +1,137 @@
+@using TPApp.Entities
+@model List<TPApp.Areas.Cms.Controllers.ForumAdminListItemVm>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover mb-0 align-middle">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width: 50px;">
+                    <div class="form-check d-flex justify-content-center">
+                        <input class="form-check-input" type="checkbox" id="chkAll">
+                    </div>
+                </th>
+                <th>Người gửi / Thông tin liên hệ</th>
+                <th>Tiêu đề & Nội dung</th>
+                <th class="text-center" style="width: 100px;">Trả lời</th>
+                <th class="text-center" style="width: 120px;">Ngày gửi</th>
+                <th class="text-center" style="width: 120px;">Trạng thái</th>
+                <th class="text-center" style="width: 120px;">Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-2x mb-2 opacity-50"></i><br />
+                        Không tìm thấy dữ liệu nào.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center">
+                            <div class="form-check d-flex justify-content-center">
+                                <input class="form-check-input chkRow" type="checkbox" value="@item.ForumYCTBId">
+                            </div>
+                        </td>
+                        <td>
+                            <strong>@item.FullName</strong><br />
+                            <small class="text-muted"><i class="fas fa-envelope"></i> @item.Email</small><br />
+                            <small class="text-muted"><i class="fas fa-phone"></i> @item.Phone</small>
+                        </td>
+                        <td>
+                            <a href="@Url.Action("Comments", "ForumAdmin", new { targetId = item.ForumYCTBId })" class="text-decoration-none">
+                                <strong class="text-primary">@item.Title</strong>
+                            </a>
+                            <div class="small text-muted" style="max-height: 40px; overflow: hidden; text-overflow: ellipsis;">
+                                @Html.Raw(item.NoiDung)
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary rounded-pill fs-6">@item.CommentCount</span>
+                        </td>
+                        <td class="text-center">
+                            @item.Created?.ToString("dd/MM/yyyy")<br />
+                            <small class="text-muted">@item.Created?.ToString("HH:mm")</small>
+                        </td>
+                        <td class="text-center">
+                            @if (item.StatusId == 3)
+                            {
+                                <span class="badge bg-success">Đã xuất bản</span>
+                            }
+                            else if (item.StatusId == 2)
+                            {
+                                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                            }
+                            else if (item.StatusId == 1)
+                            {
+                                <span class="badge bg-danger">Đã ẩn</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Khác (@item.StatusId)</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a href="@Url.Action("Edit", "ForumAdmin", new { id = item.ForumYCTBId })" class="btn btn-primary" title="Xem chi tiết / Sửa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                @if (item.StatusId != 3)
+                                {
+                                    <form asp-action="UpdateTopicStatus" method="post" style="display:inline;" class="ms-1">
+                                        <input type="hidden" name="id" value="@item.ForumYCTBId" />
+                                        <input type="hidden" name="type" value="1" />
+                                        <button type="submit" name="statusId" value="3" class="btn btn-success" title="Duyệt (Xuất bản)">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (ViewBag.TotalPages != null && ViewBag.TotalPages > 1)
+{
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="small text-muted">
+            Hiển thị trang @ViewBag.CurrentPage / @ViewBag.TotalPages (Tổng: <span id="partialTotalCount">@ViewBag.TotalCount</span> dòng)
+        </div>
+        <ul class="pagination pagination-sm m-0">
+            <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="1"><i class="fas fa-angle-double-left"></i></a>
+            </li>
+            <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="@(ViewBag.CurrentPage - 1)"><i class="fas fa-angle-left"></i></a>
+            </li>
+            
+            @{
+                int start = Math.Max(1, ViewBag.CurrentPage - 2);
+                int end = Math.Min(ViewBag.TotalPages, ViewBag.CurrentPage + 2);
+            }
+            @for (int p = start; p <= end; p++)
+            {
+                <li class="page-item @(p == ViewBag.CurrentPage ? "active" : "")">
+                    <a class="page-link ajax-page" href="#" data-page="@p">@p</a>
+                </li>
+            }
+
+            <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="@(ViewBag.CurrentPage + 1)"><i class="fas fa-angle-right"></i></a>
+            </li>
+            <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                <a class="page-link ajax-page" href="#" data-page="@ViewBag.TotalPages"><i class="fas fa-angle-double-right"></i></a>
+            </li>
+        </ul>
+    </div>
+}
+<span id="partialTotalCount" class="d-none">@ViewBag.TotalCount</span>

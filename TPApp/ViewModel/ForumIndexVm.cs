@@ -1,4 +1,4 @@
-﻿using TPApp.Entities;
+using TPApp.Entities;
 
 namespace TPApp.ViewModel
 {
@@ -133,5 +133,15 @@ namespace TPApp.ViewModel
         public List<ForumItemVm> RelatedItems { get; set; } = new();
         public List<CategoryVm> Categories { get; set; } = new();
         public ForumPortletNhieuNhatVm PortletNhieuNhat { get; set; } = new();
+        
+        public List<ForumCommentVm> Comments { get; set; } = new();
+    }
+
+    public class ForumCommentVm
+    {
+        public long Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Contents { get; set; } = "";
+        public string CreatedDateText { get; set; } = "";
     }
 }

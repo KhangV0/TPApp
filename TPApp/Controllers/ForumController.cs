@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using TPApp.Data;
 using TPApp.Entities;
@@ -13,14 +14,16 @@ namespace TPApp.Controllers
         private readonly AppDbContext _context;
         private readonly string _mainDomain;
         private readonly AppSettings _appSettings;
+        private readonly IMemoryCache _cache;
 
         private const int STATUS_APPROVED = 3;
 
-        public ForumController(AppDbContext context, IOptions<AppSettings> appSettings)
+        public ForumController(AppDbContext context, IOptions<AppSettings> appSettings, IMemoryCache cache)
         {
             _context = context;
             _mainDomain = appSettings.Value.MainDomain;
             _appSettings = appSettings.Value;
+            _cache = cache;
         }
 
         // ================= INDEX =================
@@ -75,7 +78,7 @@ namespace TPApp.Controllers
 
             // 1. GET DATA
             var p = _context.ForumYCTBs
-                .FirstOrDefault(x => x.ForumYCTBId == id);
+                .FirstOrDefault(x => x.ForumYCTBId == id && x.StatusId == STATUS_APPROVED);
 
             if (p == null)
             {
@@ -192,6 +195,19 @@ namespace TPApp.Controllers
                 })
                 .ToList();
 
+            // 6b. COMMENTS
+            vm.Comments = _context.CommentsYCTBs
+                .Where(c => c.TargetId == id && c.CommentTypeId == 2 && c.StatusId == STATUS_APPROVED)
+                .OrderBy(c => c.Created)
+                .Select(c => new ForumCommentVm
+                {
+                    Id = c.CommentYCTBId,
+                    Name = c.Name ?? "Khách",
+                    Contents = c.Contents,
+                    CreatedDateText = c.Created.ToString("dd/MM/yyyy HH:mm")
+                })
+                .ToList();
+
             // 7. PORTLETS
             vm.PortletNhieuNhat = LoadPortletNhieuNhat();
 
@@ -244,6 +260,139 @@ namespace TPApp.Controllers
             }
 
             return Redirect($"{_mainDomain}chi-tiet-thao-luan-{id}.html");
+        }
+
+        // ================= SUBMIT NEW DISCUSSION =================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CreateDiscussion(CreateForumTopicDto dto)
+        {
+            if (!User.Identity?.IsAuthenticated ?? true)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập để gửi thảo luận.";
+                return Redirect($"{_mainDomain}thao-luan.html");
+            }
+
+            // Anti-DOS: Rate limit 1 minute per user/IP
+            var userId = User.Identity.Name;
+            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "UnknownIP";
+            var cacheKey = $"CreateTopic_{userId}_{ipAddress}";
+
+            if (_cache.TryGetValue(cacheKey, out _))
+            {
+                TempData["Error"] = "Bạn thao tác quá nhanh. Vui lòng chờ 1 phút trước khi tạo thảo luận mới.";
+                return Redirect($"{_mainDomain}thao-luan.html");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Vui lòng nhập đầy đủ thông tin bắt buộc.";
+                return Redirect($"{_mainDomain}thao-luan.html");
+            }
+
+            // Set cache flag for rate limiting
+            _cache.Set(cacheKey, true, new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromMinutes(1)));
+
+            var safeContent = System.Text.Encodings.Web.HtmlEncoder.Default.Encode(dto.Content);
+
+            if (dto.TopicType == 1) // Yêu cầu công nghệ
+            {
+                var entity = new ForumYCTB
+                {
+                    FullName = dto.FullName,
+                    Email = dto.Email,
+                    Phone = dto.Phone,
+                    Title = dto.Title,
+                    CategoryId = string.IsNullOrEmpty(dto.CategoryId) ? null : $";{dto.CategoryId};",
+                    NoiDung = safeContent,
+                    Created = DateTime.Now,
+                    LanguageId = 1,
+                    StatusId = 2, // 2 = Mới / Chờ duyệt (Pending). Chờ admin duyệt thành 3
+                    IPAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "",
+                    Viewed = 0,
+                    Like = 0,
+                    Comment = 0,
+                    Domain = _mainDomain
+                };
+                _context.ForumYCTBs.Add(entity);
+            }
+            else // Dịch vụ tư vấn
+            {
+                var entity = new ForumYCDV
+                {
+                    FullName = dto.FullName,
+                    Email = dto.Email,
+                    Phone = dto.Phone,
+                    Title = dto.Title,
+                    DichVuId = string.IsNullOrEmpty(dto.CategoryId) ? null : $";{dto.CategoryId};",
+                    NoiDung = safeContent,
+                    Created = DateTime.Now,
+                    LanguageId = 1,
+                    StatusId = 2, // 2 = Chờ duyệt
+                    IPAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "",
+                    Viewed = 0,
+                    Like = 0,
+                    Comment = 0,
+                    Domain = _mainDomain
+                };
+                _context.ForumYCDVs.Add(entity);
+            }
+
+            _context.SaveChanges();
+            TempData["Success"] = "Nội dung thảo luận của bạn đã được gửi và đang chờ Ban quản trị kiểm duyệt.";
+            return Redirect($"{_mainDomain}thao-luan.html");
+        }
+
+        // ================= SUBMIT REPLY =================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult AddComment(CreateForumReplyDto dto)
+        {
+            if (!User.Identity?.IsAuthenticated ?? true)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập để bình luận.";
+                return Redirect($"{_mainDomain}chi-tiet-thao-luan-{dto.TargetId}.html");
+            }
+
+            // Anti-DOS: Rate limit 30 seconds per user/IP for comments
+            var userId = User.Identity.Name;
+            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "UnknownIP";
+            var cacheKey = $"CreateReply_{userId}_{ipAddress}";
+
+            if (_cache.TryGetValue(cacheKey, out _))
+            {
+                TempData["Error"] = "Bạn thao tác quá nhanh. Vui lòng chờ 30 giây trước khi gửi bình luận mới.";
+                return Redirect($"{_mainDomain}chi-tiet-thao-luan-{dto.TargetId}.html");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Vui lòng nhập đầy đủ thông tin bắt buộc.";
+                return Redirect($"{_mainDomain}chi-tiet-thao-luan-{dto.TargetId}.html");
+            }
+
+            _cache.Set(cacheKey, true, new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromSeconds(30)));
+
+            var safeContent = System.Text.Encodings.Web.HtmlEncoder.Default.Encode(dto.Content);
+
+            var comment = new CommentsYCTB
+            {
+                TargetId = dto.TargetId,
+                CommentTypeId = 2, // 2 = Forum
+                Name = dto.Name,
+                Email = dto.Email,
+                Contents = safeContent,
+                Created = DateTime.Now,
+                StatusId = 2, // Chờ duyệt
+                LanguageId = 1,
+                IPAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? ""
+            };
+
+            _context.CommentsYCTBs.Add(comment);
+            _context.SaveChanges();
+
+            TempData["Success"] = "Câu trả lời của bạn đã được gửi và đang chờ kiểm duyệt.";
+            return Redirect($"{_mainDomain}chi-tiet-thao-luan-{dto.TargetId}.html");
         }
 
         // ================= LOAD ALL =================

@@ -1,4 +1,5 @@
-﻿@using TPApp.ViewModel
+@using TPApp.ViewModel
+@inject Microsoft.AspNetCore.Identity.UserManager<TPApp.Entities.ApplicationUser> UserManager
 @model ForumDetailVm
 
 @{
@@ -110,7 +111,7 @@
                                     </span>  
                                 </div>
                                 <div class="product-desc">
-                                    <p>@Html.Raw(Model.Content)</p>
+                                    <p>@Html.Raw(System.Net.WebUtility.HtmlDecode(Model.Content))</p>
                                     <p>Người đăng tin: @Model.FullName
                                        -  @Model.CreatedDateText
                                        
@@ -142,24 +143,95 @@
                                 </div>
                                 
                                
-                                <div class="form-share">
-                                    <form asp-action="Like" asp-route-id="@Model.Id" method="post" id="formLike">
+                                <div class="form-share" style="display: flex; gap: 10px; align-items: center;">
+                                    <form asp-action="Like" asp-route-id="@Model.Id" method="post" id="formLike" style="margin-bottom: 0;">
                                         <div class="post-share" id="divLike">
-                                            <button type="submit" class="btn btn-default" style="color: #3399ff; border: 1px solid #ccc;">
+                                            <button type="submit" class="btn btn-default btn-sm" style="color: #3399ff; border: 1px solid #ccc;">
                                                  <i class="fa fa-thumbs-up"> </i> Thích 
                                             </button>
                                         </div>
                                     </form>
+                                    <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
+                                            data-target-datatype="Thảo luận"
+                                            data-target-id="@Model.Id"
+                                            data-target-title="@Model.Title"
+                                            data-target-url="@Context.Request.Path">
+                                        <i class="fa fa-flag"></i> Báo cáo vi phạm
+                                    </button>
                                 </div>
                             </div>
                         </div>
                         <!-- tab product -->
                         <div style ="clear:both"></div>
                         
-                        <!-- Comment Section (Placeholder) -->
+                        <!-- Comment Section -->
                         <div class="comment-section mt-4 mb-4">
-                             <!-- uc2:Comment implementation would go here -->
+                            @if (TempData["Success"] != null)
+                            {
+                                <div class="alert alert-success mt-2">@TempData["Success"]</div>
+                            }
+                            @if (TempData["Error"] != null)
+                            {
+                                <div class="alert alert-danger mt-2">@TempData["Error"]</div>
+                            }
+
+                            <h4 class="mb-3">Bình luận (@Model.Comments.Count)</h4>
+                            <div class="comments-list mb-4">
+                                @foreach (var c in Model.Comments)
+                                {
+                                    <div class="comment-item p-3 border rounded mb-2 bg-light">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <strong><i class="fa fa-user-circle me-1"></i> @c.Name</strong>
+                                            <small class="text-muted">@c.CreatedDateText</small>
+                                        </div>
+                                        <div class="comment-content">
+                                            @Html.Raw(System.Net.WebUtility.HtmlDecode(c.Contents))
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="reply-form p-4 border rounded">
+                                <h5>Gửi câu trả lời của bạn</h5>
+                                @if (!User.Identity.IsAuthenticated)
+                                {
+                                    <div class="alert alert-warning">
+                                        Vui lòng <a href="/Account/Login?returnUrl=/chi-tiet-thao-luan-@(Model.Id).html">đăng nhập</a> để bình luận.
+                                    </div>
+                                }
+                                else
+                                {
+                                    var currentUser = await UserManager.GetUserAsync(User);
+                                    var fullName = currentUser?.FullName ?? "";
+                                    var email = currentUser?.Email ?? "";
+
+                                    <form asp-controller="Forum" asp-action="AddComment" method="post">
+                                        <input type="hidden" name="TargetId" value="@Model.Id" />
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Họ tên <span class="text-danger">*</span></label>
+                                                <input type="text" name="Name" class="form-control" value="@fullName" @(!string.IsNullOrEmpty(fullName) ? "readonly" : "") required />
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Email</label>
+                                                <input type="email" name="Email" class="form-control" value="@email" @(!string.IsNullOrEmpty(email) ? "readonly" : "") />
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Nội dung <span class="text-danger">*</span></label>
+                                            <textarea id="editorReply" name="Content" class="form-control ck-editor-field" rows="4"></textarea>
+                                        </div>
+
+                                        <div class="text-end">
+                                            <button type="submit" class="btn btn-primary"><i class="fa fa-paper-plane"></i> Gửi trả lời</button>
+                                        </div>
+                                    </form>
+                                }
+                            </div>
                         </div>
+                        <!-- ./Comment Section -->
 
                         <!-- ./tab product -->
                         <!-- box product -->
@@ -240,4 +312,51 @@
             }
         });
     </script>
+    <style>
+        .ck-editor__editable { min-height: 200px !important; }
+    </style>
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/super-build/ckeditor.js"></script>
+    <script>
+        $(function(){
+            var ckInstances = {};
+            var ckConfig = {
+                simpleUpload: { uploadUrl: '/cms/Upload/Upload', withCredentials: true },
+                toolbar: ['heading', '|', 'bold', 'italic', 'fontColor', 'fontBackgroundColor', '|',
+                          'link', 'bulletedList', 'numberedList', '|',
+                          'imageUpload', 'blockQuote', 'insertTable', 'undo', 'redo'],
+                removePlugins: [
+                    'ExportPdf','ExportWord','AIAssistant','CKBox','CKFinder','EasyImage',
+                    'MultiLevelList','RealTimeCollaborativeComments','RealTimeCollaborativeTrackChanges',
+                    'RealTimeCollaborativeRevisionHistory','PresenceList','Comments','TrackChanges',
+                    'TrackChangesData','RevisionHistory','Pagination','WProofreader','MathType',
+                    'SlashCommand','Template','DocumentOutline','FormatPainter','TableOfContents',
+                    'PasteFromOfficeEnhanced','CaseChange'
+                ]
+            };
+
+            document.querySelectorAll('.ck-editor-field').forEach(function(el){
+                CKEDITOR.ClassicEditor.create(el, ckConfig).then(function(editor){
+                    ckInstances[el.id] = editor;
+                }).catch(function(err){ console.error(err); });
+            });
+
+            $('form').on('submit', function(e){
+                var hasError = false;
+                Object.keys(ckInstances).forEach(function(id){
+                    var data = ckInstances[id].getData();
+                    document.getElementById(id).value = data;
+                    
+                    if (id === 'editorReply' && data.trim() === '') {
+                        alert('Vui lòng nhập nội dung trả lời!');
+                        hasError = true;
+                    }
+                });
+                if (hasError) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+        });
+    </script>
+    @await Html.PartialAsync("_ReportViolationModal")
 }
