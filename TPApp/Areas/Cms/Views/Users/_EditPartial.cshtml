@@ -59,6 +59,48 @@
                 </div>
             </div>
         </div>
+        <div class="row">
+            <div class="col-12 mb-2">
+                <label class="form-label small fw-bold">Hồ sơ xác thực</label>
+                <div class="border rounded p-2 bg-light">
+                    @if (Model.VerificationDocs != null && Model.VerificationDocs.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-3">
+                            @foreach (var doc in Model.VerificationDocs)
+                            {
+                                var typeName = doc.DocType == 1 ? "CCCD (Mặt trước)" :
+                                              doc.DocType == 2 ? "CCCD (Mặt sau)" :
+                                              doc.DocType == 3 ? "Giấy phép KD" : "Tài liệu khác";
+                                
+                                <div class="text-center" style="width: 120px;">
+                                    <a href="@doc.FilePath" target="_blank" title="@doc.FileName">
+                                        @if (doc.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <i class="fas fa-file-pdf fa-3x text-danger mb-1"></i>
+                                        }
+                                        else
+                                        {
+                                            <img src="@doc.FilePath" alt="@typeName" class="img-thumbnail" style="width: 100px; height: 100px; object-fit: cover;" />
+                                        }
+                                    </a>
+                                    <div class="small mt-1 fw-semibold">@typeName</div>
+                                    <div class="small text-muted">@doc.UploadedAt.ToString("dd/MM/yy")</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-muted small">
+                            <i>Người dùng này chưa cập nhật hồ sơ xác thực.</i>
+                            <br/>
+                            @if (Model.AccountTypeId == 1) { <span>(Yêu cầu: CCCD)</span> }
+                            else if (Model.AccountTypeId == 2) { <span>(Yêu cầu: CCCD + Giấy phép KD)</span> }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
         <div class="mb-2">
             <label class="form-label small fw-bold">Quyền (Roles)</label>
             <div class="d-flex flex-wrap">

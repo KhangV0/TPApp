@@ -72,6 +72,18 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 .AddUserStore<TPApp.Services.ApplicationUserStore>() // Use Custom Store
 .AddDefaultTokenProviders();
 
+// Tối ưu hóa tốc độ Login/Logout
+builder.Services.Configure<PasswordHasherOptions>(options =>
+{
+    // Giảm số vòng lặp PBKDF2 để tăng tốc độ Hash/Verify (mặc định .NET 8 là 600,000 -> rất chậm)
+    options.IterationCount = 10000;
+});
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    // Tăng thời gian cache xác thực SecurityStamp để tránh query DB liên tục mỗi request (kể cả lúc Logout)
+    options.ValidationInterval = TimeSpan.FromMinutes(30);
+});
+
 // Add Authentication Cookie
 builder.Services.AddAuthentication(options =>
 {

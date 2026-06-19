@@ -1,0 +1,103 @@
+# Lịch sử cập nhật hệ thống (19/06)
+
+Tài liệu này tổng hợp toàn bộ các thay đổi và tính năng mới đã được cập nhật trong phiên làm việc vừa qua.
+
+---
+
+## 1. Tính năng Cấu hình nhanh - Thay đổi trạng thái trực tiếp (CMS)
+**Mục tiêu:** Cho phép quản trị viên thay đổi trạng thái của các thực thể trực tiếp từ màn hình Danh sách (List) trong CMS mà không cần phải truy cập vào màn hình Chỉnh sửa (Edit).
+*   **Không can thiệp file cũ:** Giữ nguyên file `_QuickConfigPartial.cshtml` (dành cho Posts) để tránh ảnh hưởng đến luồng đang chạy ổn định.
+*   **Các module được áp dụng:** Bổ sung cơ chế Dropdown/Button kết hợp AJAX để đổi trạng thái trực tiếp trên danh sách của các trang quản trị:
+    *   **Quản lý Sản phẩm CNTB** (`SanPhamCNTB`).
+    *   **Quản lý Chuyên gia / Nhà tư vấn** (`NhaTuVanAdmin`).
+    *   **Quản lý Nhà cung ứng** (`NhaCungUngAdmin`).
+
+---
+
+## 2. Khắc phục lỗi Upload hình ảnh cho tài khoản người dùng đăng tin ngoài Portal
+**Mục tiêu:** Đảm bảo người dùng thông thường khi đăng nhập ở trang ngoài (Frontend) có thể đăng tin/bài viết kèm upload hình ảnh thành công, an toàn.
+*   **Khắc phục lỗi:** Sửa đổi luồng API/Controller Upload cho phép Request từ người dùng ngoài frontend (thay vì chỉ CMS như trước đó).
+*   **Bảo mật & Chuẩn hoá:** Chỉ cho phép định dạng hình ảnh an toàn (`.jpg`, `.jpeg`, `.png`, `.webp`), xử lý giới hạn dung lượng và đổi tên file ngẫu nhiên để tránh trùng lặp.
+*   **Cấu trúc thư mục mới:** 
+    *   Không tạo thêm các thư mục mới như `PublisherUpload`.
+    *   Đồng nhất lưu trữ vào thư mục chuẩn `/Uploads`.
+    *   File upload được phân loại theo cấu trúc thời gian thực: `Uploads/{Năm}/{Tháng}-{Ngày}` (Ví dụ: `Uploads\2026\6-19`).
+
+---
+
+## 3. Tính năng Báo cáo vi phạm (Report Violation) trên Frontend
+**Mục tiêu:** Cung cấp cơ chế cho người dùng báo cáo các nội dung xấu/vi phạm mà không làm thay đổi hay phình to cấu trúc Cơ sở dữ liệu (tái sử dụng bảng `Feedback`).
+
+### Backend (Controllers & Models)
+*   **`ViolationReportDto.cs`:** Model mới nhận dữ liệu từ Modal Báo cáo.
+*   **`FeedbackController.cs`:** 
+    *   Thêm Action `SubmitViolationReport`.
+    *   **Anti-Spam:** Chống spam (chờ 60s) lưu trong `Session`.
+    *   Gom toàn bộ dữ liệu báo cáo (Loại bài, ID, Link bài, Nội dung) thành 1 đoạn văn bản thuần tuý (text nhiều dòng) lưu thẳng vào cột `Content` của bảng Feedback.
+    *   Gán tự động `Title` = **"Báo cáo vi phạm"**, `StatusId = 2` (Mới gửi).
+
+### Frontend Core & Scripts
+*   **`_ReportViolationModal.cshtml`:** Modal dùng chung. Tự động điền thông tin (Họ tên, SĐT, Email) và khoá sửa (`readonly`) nếu lấy được từ Account đang đăng nhập.
+*   **Bắt buộc đăng nhập:** Tự động gọi Modal Đăng nhập nếu user bấm "Báo cáo" khi chưa Login.
+*   **`auth-modals.js`:** Sửa lại luồng Đăng nhập/Đăng ký qua popup Modal -> Gọi `window.location.reload()` để user ở lại đúng trang bài viết thay vì bị đẩy ra trang Dashboard.
+
+### Tích hợp giao diện (Áp dụng cho 8 module)
+Đã thêm Nút "Báo cáo vi phạm" (Kèm các thẻ dữ liệu ẩn data-target-id, url...) vào các trang Detail:
+1.  **Tin tức / Sự kiện** (`Views/News/Detail.cshtml`)
+2.  **Yêu cầu công nghệ** (`Views/Nhucaucongnghe/Detail.cshtml`)
+3.  **Sản phẩm CNTB** (`Views/Product/Detail.cshtml`)
+4.  **Nhà cung ứng** (`Views/NhaCungUng/Detail.cshtml`)
+5.  **Chuyên gia tư vấn** (`Views/ChuyenGia/Detail.cshtml`)
+6.  **Dịch vụ tư vấn - Chuyên gia** (`Views/DichVuTuVan/ChiTietNhaTuVan.cshtml`)
+7.  **Dịch vụ tư vấn - Nhà cung ứng** (`Views/DichVuTuVan/ChiTietNhaCungUng.cshtml`)
+8.  **Tìm kiếm đối tác** (`Views/TimKiemDoiTac/Detail.cshtml` - đã bind đúng model property `TimDoiTacId`).
+9.  **Thảo luận** (`Views/Forum/Detail.cshtml`)
+
+---
+
+**→ Về phía Ban quản trị CMS:** Admin chỉ việc vào **FeedbackAdmin** (Góp ý), tìm những mục có Tiêu đề là "Báo cáo vi phạm", bấm xem nội dung (Content) sẽ có đầy đủ list thông tin rõ ràng.
+
+
+
+================================================================================
+  TECHPORT - LỊCH SỬ CẬP NHẬT
+  Ngày: 19/06/2026
+  Người thực hiện: Dev Team
+================================================================================
+
+[1] Quản lý Diễn đàn & Chức năng Thảo luận - Hoàn thiện Frontend & Cms
+────────────────────────────────────────────────────────────────
+
+  File: TPApp\Views\Forum\Index.cshtml (Trang Danh sách Thảo luận)
+  - Thêm kiểm tra xác thực (User.Identity.IsAuthenticated), ẩn form nếu chưa đăng nhập.
+  - Tự động điền (Auto-fill) Họ tên, Email, Số điện thoại từ session tài khoản và cấu hình readonly (không cho sửa).
+  - Tích hợp CKEditor 5 cho trường Nội dung (Lazy loading khi mở form) kèm validation JS chặn gửi nội dung rỗng.
+  - Ẩn dropdown loại thảo luận (gán mặc định hidden value="1" cho Yêu cầu công nghệ thiết bị).
+
+  File: TPApp\Views\Forum\Detail.cshtml (Trang Chi tiết Thảo luận)
+  - Chặn hiển thị form bình luận (trả lời) nếu chưa đăng nhập.
+  - Tự động điền Họ tên, Email của người dùng và thiết lập readonly.
+  - Tích hợp CKEditor 5 cho khung nhập câu trả lời.
+  - Fix lỗi hiển thị raw HTML (bằng System.Net.WebUtility.HtmlDecode) ở phần nội dung chủ đề và cả nội dung bình luận để CKEditor format hoạt động chính xác.
+
+  File: TPApp\Controllers\ForumController.cs
+  - Thêm tính năng chặn spam Anti-DOS bằng IMemoryCache: 
+    + CreateDiscussion: Giới hạn 1 phút cho mỗi thao tác tạo chủ đề (theo User/IP).
+    + AddComment: Giới hạn 30 giây cho mỗi bình luận.
+  - Khắc phục lỗi SqlException do cột Domain = NULL trên bảng ForumYCTB, ForumYCDV. Gán tự động _mainDomain từ cấu hình appsettings.json.
+  - Fix lỗi biên dịch CS0117 do gán Domain vào Entity CommentsYCTB (do bảng này không có cột Domain).
+
+  File: TPApp\Areas\Cms\Views\ForumAdmin\* (Các view Index, Comments, _ListPartial)
+  - Nâng cấp giao diện Quản lý thảo luận trong CMS sử dụng _LayoutAdminLTE chuẩn.
+  - Thêm cột Thống kê "Số lượng câu trả lời" trong danh sách chủ đề.
+  - Chuyển đổi tải danh sách bình luận (Comments) qua Ajax Partial View.
+  - Thêm tính năng Tìm kiếm, Lọc trạng thái và Bulk Delete (xóa nhiều) ở mục bình luận.
+  - Cập nhật Sidebar Menu (gom nhóm "Quản lý thảo luận" bằng icon fa-people-group).
+
+================================================================================
+  GHI CHÚ
+================================================================================
+
+  - Hệ thống build: 0 Error(s).
+  - Đã thực hiện git commit & push cập nhật lên nhánh master thành công.
+================================================================================

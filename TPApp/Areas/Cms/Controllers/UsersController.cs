@@ -106,6 +106,7 @@ namespace TPApp.Areas.Cms.Controllers
                 "fullname"    => asc ? query.OrderBy(u => u.FullName)     : query.OrderByDescending(u => u.FullName),
                 "phone"       => asc ? query.OrderBy(u => u.Phone)        : query.OrderByDescending(u => u.Phone),
                 "email"       => asc ? query.OrderBy(u => u.Email)        : query.OrderByDescending(u => u.Email),
+                "accounttypeid" => asc ? query.OrderBy(u => u.AccountTypeId) : query.OrderByDescending(u => u.AccountTypeId),
                 "lastlogin"   => asc ? query.OrderBy(u => u.LastLogin)    : query.OrderByDescending(u => u.LastLogin),
                 "isadmin"     => asc ? query.OrderBy(u => u.IsAdmin)      : query.OrderByDescending(u => u.IsAdmin),
                 "created"     => asc ? query.OrderBy(u => u.Created)      : query.OrderByDescending(u => u.Created),
@@ -127,6 +128,9 @@ namespace TPApp.Areas.Cms.Controllers
                     Created = u.Created,
                     IsActivated = u.IsActivated ?? false,
                     UserTypeId = u.UserTypeId,
+                    AccountTypeId = u.AccountTypeId,
+                    PhoneVerified = u.PhoneVerified,
+                    EmailVerified = u.EmailVerified,
                     IsAdmin = u.IsAdmin ?? false
                 })
                 .ToListAsync();
@@ -264,7 +268,9 @@ namespace TPApp.Areas.Cms.Controllers
                 SelectedSiteId = user.SiteId,
                 SelectedRoleIds = await _context.CmsUserRoles
                     .Where(r => r.UserId == id)
-                    .Select(r => r.RoleId).ToListAsync()
+                    .Select(r => r.RoleId).ToListAsync(),
+                AccountTypeId = user.AccountTypeId,
+                VerificationDocs = await _context.UserVerificationDocs.Where(d => d.UserId == id).ToListAsync()
             };
 
             await LoadFormLookups();
@@ -413,8 +419,11 @@ namespace TPApp.Areas.Cms.Controllers
         public DateTime? Created { get; set; }
         public bool IsActivated { get; set; }
         public int? UserTypeId { get; set; }
+        public int AccountTypeId { get; set; }
         public string AccountTypeName { get; set; } = "";
         public bool IsAdmin { get; set; }
+        public bool PhoneVerified { get; set; }
+        public bool EmailVerified { get; set; }
     }
 
     public class CmsUserCreateVm
@@ -459,6 +468,9 @@ namespace TPApp.Areas.Cms.Controllers
         public string? SelectedAccountTypeId { get; set; }
         public int? SelectedSiteId { get; set; }
         public List<int>? SelectedRoleIds { get; set; }
+        
+        public int AccountTypeId { get; set; }
+        public List<TPApp.Entities.UserVerificationDoc>? VerificationDocs { get; set; }
     }
 
     public class CmsResetPasswordVm

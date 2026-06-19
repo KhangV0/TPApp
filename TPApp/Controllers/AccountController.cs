@@ -16,13 +16,16 @@ namespace TPApp.Controllers
         private readonly IAccountService _accountService;
         private readonly IVerificationService _verify;
         private readonly string _domainName;
+        private readonly int _siteId;
+        private readonly int _languageId;
 
         public AccountController(
             UserManager<ApplicationUser> userManager, 
             SignInManager<ApplicationUser> signInManager,
             IAccountService accountService,
             IVerificationService verify,
-            IOptions<AppSettings> appSettings)
+            IOptions<AppSettings> appSettings,
+            IConfiguration config)
         {
             _userManager    = userManager;
             _signInManager  = signInManager;
@@ -32,6 +35,9 @@ namespace TPApp.Controllers
             // Lấy domain từ AppSettings, fallback về techport.vn
             var raw = appSettings?.Value?.MainDomain ?? string.Empty;
             _domainName = string.IsNullOrWhiteSpace(raw) ? "techport.vn" : new Uri(raw).Host;
+
+            _siteId = int.TryParse(config["AppSettings:SiteId"], out var sId) ? sId : 1;
+            _languageId = int.TryParse(config["AppSettings:LanguageId"], out var lId) ? lId : 1;
         }
 
         // GET: /Account/Register
@@ -70,6 +76,9 @@ namespace TPApp.Controllers
                     Created = DateTime.Now,
                     IsActivated = true,
                     Domain = _domainName,
+                    LanguageId = _languageId,
+                    SiteId = _siteId,
+                    ParentId = 0,
                     // PhoneNumber maps to Mobile column automatically
                     PhoneNumber = model.PhoneNumber 
                 };
@@ -121,7 +130,7 @@ namespace TPApp.Controllers
                         await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
 
                         user.LastLogin = DateTime.Now;
-                        await _userManager.UpdateAsync(user);
+                        await context.SaveChangesAsync();
 
                         // Set Session for legacy support
                         HttpContext.Session.SetInt32("UserId", user.Id);
@@ -166,7 +175,7 @@ namespace TPApp.Controllers
                     await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
 
                     user.LastLogin = DateTime.Now;
-                    await _userManager.UpdateAsync(user);
+                    await context.SaveChangesAsync();
 
                     // Set Session for legacy support
                     HttpContext.Session.SetInt32("UserId", user.Id);
@@ -221,6 +230,9 @@ namespace TPApp.Controllers
                     Created = DateTime.Now,
                     IsActivated = true,
                     Domain = _domainName,
+                    LanguageId = _languageId,
+                    SiteId = _siteId,
+                    ParentId = 0,
                     PhoneNumber = model.PhoneNumber
                 };
 

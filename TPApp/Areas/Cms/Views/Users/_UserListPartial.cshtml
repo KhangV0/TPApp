@@ -41,6 +41,9 @@
                 <th class="sortable text-uppercase small fw-bold" data-sort="email" role="button">
                     Email @Html.Raw(SortIcon("email", sortBy, sortDir))
                 </th>
+                <th class="sortable text-uppercase small fw-bold text-center" data-sort="accounttypeid" role="button">
+                    Phân loại @Html.Raw(SortIcon("accounttypeid", sortBy, sortDir))
+                </th>
                 <th class="sortable text-uppercase small fw-bold" data-sort="lastlogin" role="button">
                     Đăng nhập cuối @Html.Raw(SortIcon("lastlogin", sortBy, sortDir))
                 </th>
@@ -91,8 +94,24 @@
                         <a href="#" class="fw-semibold text-decoration-none btn-edit" data-id="@u.UserId">@u.UserName</a>
                     </td>
                     <td>@u.FullName</td>
-                    <td class="d-none d-md-table-cell small">@u.Phone</td>
-                    <td class="small text-muted">@u.Email</td>
+                    <td class="d-none d-md-table-cell small">
+                        @u.Phone
+                        @if (u.PhoneVerified) { <i class="fas fa-check-circle text-success" title="Đã xác thực ĐT"></i> }
+                    </td>
+                    <td class="small text-muted">
+                        @u.Email
+                        @if (u.EmailVerified) { <i class="fas fa-check-circle text-success" title="Đã xác thực Email"></i> }
+                    </td>
+                    <td class="text-center">
+                        @if (u.AccountTypeId == 1)
+                        {
+                            <span class="badge bg-secondary"><i class="fas fa-user"></i> Cá nhân</span>
+                        }
+                        else if (u.AccountTypeId == 2)
+                        {
+                            <span class="badge bg-primary"><i class="fas fa-building"></i> Doanh nghiệp</span>
+                        }
+                    </td>
                     <td class="small text-muted">@(u.LastLogin?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
                     <td class="text-center">
                         @if (u.IsAdmin)
