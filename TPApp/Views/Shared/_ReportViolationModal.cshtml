@@ -1,0 +1,177 @@
+@inject TPApp.Data.AppDbContext _context
+@using Microsoft.AspNetCore.Http
+@{
+    var userId = Context.Session.GetInt32("UserId");
+    string uName = "";
+    string uEmail = "";
+    string uPhone = "";
+    
+    if (userId.HasValue)
+    {
+        var u = _context.Users.FirstOrDefault(x => x.Id == userId.Value);
+        if (u != null)
+        {
+            uName = u.FullName ?? "";
+            uEmail = u.Email ?? "";
+            uPhone = u.Phone ?? "";
+        }
+    }
+}
+
+<!-- Modal Báo cáo vi phạm -->
+<div class="modal fade" id="violationReportModal" tabindex="-1" role="dialog" aria-labelledby="violationReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="frmViolationReport">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="$('#violationReportModal').modal('hide');">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title font-weight-bold text-danger" id="violationReportModalLabel">
+                        <i class="fa fa-exclamation-triangle"></i> Báo cáo vi phạm
+                    </h4>
+                </div>
+                <div class="modal-body">
+                    <!-- Target fields (Hidden) -->
+                    <input type="hidden" id="vr_TargetDataType" name="TargetDataType" />
+                    <input type="hidden" id="vr_TargetSubType" name="TargetSubType" />
+                    <input type="hidden" id="vr_TargetId" name="TargetId" />
+                    <input type="hidden" id="vr_TargetTitle" name="TargetTitle" />
+                    <input type="hidden" id="vr_TargetUrl" name="TargetUrl" />
+
+                    <div id="vr_alert" class="alert" style="display:none;"></div>
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold">Loại vi phạm <span class="text-danger">*</span></label>
+                        <select class="form-control" name="ViolationType" required>
+                            <option value="">-- Chọn loại vi phạm --</option>
+                            <option value="Thông tin sai sự thật">Thông tin sai sự thật</option>
+                            <option value="Vi phạm bản quyền / quyền sở hữu trí tuệ">Vi phạm bản quyền / quyền sở hữu trí tuệ</option>
+                            <option value="Giả mạo thương hiệu / giả mạo tổ chức">Giả mạo thương hiệu / giả mạo tổ chức</option>
+                            <option value="Nội dung lừa đảo / gây nhầm lẫn">Nội dung lừa đảo / gây nhầm lẫn</option>
+                            <option value="Nội dung không phù hợp thuần phong mỹ tục">Nội dung không phù hợp thuần phong mỹ tục</option>
+                            <option value="Nội dung vi phạm pháp luật">Nội dung vi phạm pháp luật</option>
+                            <option value="Công nghệ/thiết bị thuộc danh mục cấm hoặc hạn chế chuyển giao">Công nghệ/thiết bị thuộc danh mục cấm hoặc hạn chế chuyển giao</option>
+                            <option value="Nội dung chính trị, tôn giáo, phân biệt chủng tộc, chống phá Nhà nước">Nội dung chính trị, tôn giáo, phân biệt chủng tộc, chống phá Nhà nước</option>
+                            <option value="Nội dung khác">Nội dung khác</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3 mt-3">
+                        <label class="font-weight-bold">Nội dung báo cáo <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="ReportContent" rows="4" required placeholder="Vui lòng cung cấp chi tiết về vi phạm (tối đa 500 ký tự)..." maxlength="500"></textarea>
+                    </div>
+
+                    <h5 class="mt-4 font-weight-bold border-bottom pb-2">Thông tin liên hệ</h5>
+                    
+                    <div class="form-group mb-3">
+                        <label>Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="FullName" id="vr_FullName" required value="@uName" @(userId.HasValue && !string.IsNullOrEmpty(uName) ? "readonly" : "") />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label>Email</label>
+                            <input type="email" class="form-control" name="Email" id="vr_Email" value="@uEmail" @(userId.HasValue && !string.IsNullOrEmpty(uEmail) ? "readonly" : "") />
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label>Số điện thoại</label>
+                            <input type="text" class="form-control" name="Phone" id="vr_Phone" value="@uPhone" @(userId.HasValue && !string.IsNullOrEmpty(uPhone) ? "readonly" : "") />
+                        </div>
+                    </div>
+                    <small class="text-muted">Vui lòng cung cấp Email hoặc Số điện thoại để chúng tôi liên hệ khi cần.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="$('#violationReportModal').modal('hide');">Đóng</button>
+                    <button type="submit" class="btn btn-danger" id="btnSubmitViolationReport">Gửi báo cáo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Open modal
+    $(document).on('click', '.btn-report-violation', function (e) {
+        e.preventDefault();
+
+        var isLogged = @(userId.HasValue ? "true" : "false");
+        if (!isLogged) {
+            if ($('#loginModal').length > 0) {
+                // Try bootstrap 5 way first, then fallback to jquery way
+                try {
+                    var loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+                    loginModal.show();
+                } catch(err) {
+                    $('#loginModal').modal('show');
+                }
+            } else {
+                alert('Vui lòng đăng nhập để gửi báo cáo vi phạm.');
+            }
+            return;
+        }
+
+        var $btn = $(this);
+        
+        // Populate hidden fields
+        $('#vr_TargetDataType').val($btn.data('target-datatype'));
+        $('#vr_TargetSubType').val($btn.data('target-subtype') || '');
+        $('#vr_TargetId').val($btn.data('target-id'));
+        $('#vr_TargetTitle').val($btn.data('target-title'));
+        $('#vr_TargetUrl').val($btn.data('target-url') || window.location.pathname);
+        
+        // Reset form content if not readonly
+        $('#frmViolationReport')[0].reset();
+        
+        // Restore values for inputs that have a value attribute (like Name/Email populated by server)
+        $('#vr_FullName').val($('#vr_FullName').attr('value'));
+        $('#vr_Email').val($('#vr_Email').attr('value'));
+        $('#vr_Phone').val($('#vr_Phone').attr('value'));
+
+        $('#vr_alert').hide().removeClass('alert-success alert-danger');
+        $('#btnSubmitViolationReport').prop('disabled', false).text('Gửi báo cáo');
+
+        $('#violationReportModal').modal('show');
+    });
+
+    // Form submit
+    $('#frmViolationReport').on('submit', function (e) {
+        e.preventDefault();
+        
+        var $form = $(this);
+        var email = $('#vr_Email').val().trim();
+        var phone = $('#vr_Phone').val().trim();
+        
+        if (!email && !phone) {
+            $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text('Vui lòng nhập Email hoặc Số điện thoại.');
+            return;
+        }
+
+        var btn = $('#btnSubmitViolationReport');
+        btn.prop('disabled', true).text('Đang gửi...');
+
+        $.ajax({
+            url: '/Feedback/SubmitViolationReport',
+            type: 'POST',
+            data: $form.serialize(),
+            success: function (res) {
+                if (res.success) {
+                    $('#vr_alert').show().removeClass('alert-danger').addClass('alert-success').text(res.message);
+                    $form.find('textarea, select').val('');
+                    setTimeout(function() {
+                        $('#violationReportModal').modal('hide');
+                        $('#vr_alert').hide();
+                        btn.prop('disabled', false).text('Gửi báo cáo');
+                    }, 2000);
+                } else {
+                    $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text(res.message);
+                    btn.prop('disabled', false).text('Gửi báo cáo');
+                }
+            },
+            error: function () {
+                $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text('Có lỗi xảy ra. Vui lòng thử lại sau.');
+                btn.prop('disabled', false).text('Gửi báo cáo');
+            }
+        });
+    });
+</script>

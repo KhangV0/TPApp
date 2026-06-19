@@ -1,4 +1,4 @@
-﻿@model TPApp.ViewModel.NhuCauCongNgheDetailViewModel
+@model TPApp.ViewModel.NhuCauCongNgheDetailViewModel
 
 @section Scripts {
     <script>
@@ -16,6 +16,7 @@
             });
         }
     </script>
+    @await Html.PartialAsync("_ReportViolationModal")
 }
 
 <div class="columns-container">
@@ -66,6 +67,16 @@
                             <div class="content-text clearfix"
                                  style="text-align:right;font-weight:700;">
                                 @Model.Detail.Author
+                            </div>
+
+                            <div class="clearfix" style="text-align: right; margin-top: 15px;">
+                                <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
+                                        data-target-datatype="Yêu cầu công nghệ"
+                                        data-target-id="@Model.Detail.Id"
+                                        data-target-title="@Model.Detail.Title"
+                                        data-target-url="@Context.Request.Path">
+                                    <i class="fa fa-flag"></i> Báo cáo vi phạm
+                                </button>
                             </div>
 
                             <!-- ====== IMAGE CAROUSEL ====== -->

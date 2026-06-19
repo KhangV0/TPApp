@@ -98,8 +98,8 @@ async function handleLoginSubmit(event) {
         const result = await response.json();
         
         if (result.success) {
-            // Success - redirect to dashboard
-            window.location.href = result.redirectUrl || '/Dashboard';
+            // Success - reload current page to stay in context
+            window.location.reload();
         } else {
             // Show errors
             displayErrors('loginErrors', result.errors);
@@ -159,8 +159,8 @@ async function handleRegisterSubmit(event) {
         const result = await response.json();
         
         if (result.success) {
-            // Success - redirect to dashboard
-            window.location.href = result.redirectUrl || '/Dashboard';
+            // Success - reload current page to stay in context
+            window.location.reload();
         } else {
             // Show specific errors from server
             displayErrors('registerErrors', result.errors);

@@ -182,5 +182,89 @@ namespace TPApp.Controllers
             var menu = _context.Menus.FirstOrDefault(x => x.MenuId == 74);
             if (menu != null) vm.Description = menu.Description;
         }
+
+        // FIX: Reuse existing Feedback flow for violation report.
+        // ──────────────────────────────────────────────────────
+        // API: Submit Violation Report (Báo cáo vi phạm)
+        // ──────────────────────────────────────────────────────
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SubmitViolationReport(ViolationReportDto dto)
+        {
+            try
+            {
+                // FIX: Validate violation report form before saving Feedback.
+                if (string.IsNullOrWhiteSpace(dto.ViolationType) || string.IsNullOrWhiteSpace(dto.ReportContent))
+                {
+                    return Json(new { success = false, message = "Vui lòng nhập đầy đủ Loại vi phạm và Nội dung báo cáo." });
+                }
+
+                var userId = HttpContext.Session.GetInt32("UserId");
+                if (!userId.HasValue)
+                {
+                    if (string.IsNullOrWhiteSpace(dto.FullName) || (string.IsNullOrWhiteSpace(dto.Email) && string.IsNullOrWhiteSpace(dto.Phone)))
+                    {
+                        return Json(new { success = false, message = "Vui lòng nhập Họ tên và (Email hoặc Số điện thoại)." });
+                    }
+                }
+
+                var settingTime = _config.GetValue<int>("SettingTimeUpdatePageView");
+                if (settingTime <= 0) settingTime = 60; // default 60s
+                
+                var lastPost = HttpContext.Session.GetString("PostedViolationReport");
+                if (lastPost != null && (DateTime.Now - DateTime.Parse(lastPost)).TotalSeconds < settingTime)
+                {
+                    return Json(new { success = false, message = $"Thao tác quá nhanh. Vui lòng đợi {settingTime} giây trước khi gửi tiếp." });
+                }
+
+                // FIX: Build violation report details as multiline feedback content.
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("Loại phản ánh: Báo cáo vi phạm");
+                sb.AppendLine($"Loại dữ liệu bị báo cáo: {dto.TargetDataType}");
+                if (!string.IsNullOrWhiteSpace(dto.TargetSubType))
+                    sb.AppendLine($"Phân loại dữ liệu: {dto.TargetSubType}");
+                
+                // FIX: Store target information inside Feedback content.
+                sb.AppendLine($"ID dữ liệu: {dto.TargetId}");
+                sb.AppendLine($"Tiêu đề dữ liệu: {dto.TargetTitle}");
+                sb.AppendLine($"URL dữ liệu: {dto.TargetUrl}");
+                sb.AppendLine($"Loại vi phạm: {dto.ViolationType}");
+                sb.AppendLine($"Người báo cáo: {dto.FullName}");
+                sb.AppendLine($"Email người báo cáo: {dto.Email}");
+                sb.AppendLine($"Số điện thoại người báo cáo: {dto.Phone}");
+                if (userId.HasValue)
+                    sb.AppendLine($"UserId người báo cáo: {userId.Value}");
+                sb.AppendLine($"Thời gian gửi: {DateTime.Now:yyyy-MM-dd HH:mm}");
+                sb.AppendLine();
+                sb.AppendLine("Nội dung báo cáo:");
+                sb.AppendLine(System.Net.WebUtility.HtmlEncode(dto.ReportContent));
+
+                // FIX: Avoid database schema changes for violation report submission.
+                var feedback = new Feedback
+                {
+                    FullName = dto.FullName,
+                    Email = dto.Email,
+                    Phone = dto.Phone,
+                    Title = "Báo cáo vi phạm",
+                    Content = sb.ToString(),
+                    Created = DateTime.Now,
+                    StatusId = 2, // 2 = Mới gửi / Chưa xử lý (dựa theo code public Submit feedback)
+                    SiteId = SiteId,
+                    Domain = DomainName
+                };
+
+                _context.Feedbacks.Add(feedback);
+                _context.SaveChanges();
+
+                HttpContext.Session.SetString("PostedViolationReport", DateTime.Now.ToString("O"));
+
+                return Json(new { success = true, message = "Gửi báo cáo vi phạm thành công. Cảm ơn bạn đã đóng góp!" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi khi lưu Báo cáo vi phạm.");
+                return Json(new { success = false, message = "Có lỗi hệ thống xảy ra. Vui lòng thử lại sau." });
+            }
+        }
     }
 }

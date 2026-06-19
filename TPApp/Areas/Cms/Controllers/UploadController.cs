@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace TPApp.Areas.Cms.Controllers
 {
     [Area("Cms")]
-    [Authorize(Policy = "CmsAccess")]
+    [Authorize]
     public class UploadController : Controller
     {
         private readonly IWebHostEnvironment _env;
@@ -70,10 +70,10 @@ namespace TPApp.Areas.Cms.Controllers
                 if (!isImage && !isPdf)
                     return Json(new { error = new { message = "Định dạng file không hợp lệ. Chỉ cho phép: jpg, png, webp, pdf." } });
 
-                // ── Build date-organized path: uploads/yyyy/MM/dd ──
+                // ── Build date-organized path: Uploads/yyyy/M-dd ──
                 var today = DateTime.UtcNow;
-                var relativePath = Path.Combine("uploads", today.Year.ToString(),
-                    today.Month.ToString("D2"), today.Day.ToString("D2"));
+                var dateFolder = $"{today.Month}-{today.Day:D2}";
+                var relativePath = Path.Combine("Uploads", today.Year.ToString(), dateFolder);
                 var fullPath = Path.Combine(_env.WebRootPath, relativePath);
                 Directory.CreateDirectory(fullPath);
 
@@ -120,8 +120,7 @@ namespace TPApp.Areas.Cms.Controllers
                 }
 
                 // ── Return full URL with ImageDomain ──
-                var datePart = $"{today.Year}/{today.Month:D2}/{today.Day:D2}";
-                var fileUrl = $"{_imageDomain}/{datePart}/{fileName}";
+                var fileUrl = $"{_imageDomain}/{today.Year}/{dateFolder}/{fileName}";
                 return Json(new { url = fileUrl });
             }
             catch (Exception ex)
@@ -150,10 +149,10 @@ namespace TPApp.Areas.Cms.Controllers
                 if (!_allowedExtensions.Contains(extension))
                     return Json(new { error = new { message = "Chỉ cho phép: jpg, jpeg, png, webp." } });
 
-                // Date-organized folder
+                // Date-organized folder: Uploads/yyyy/M-dd
                 var today = DateTime.UtcNow;
-                var relativePath = Path.Combine("uploads", today.Year.ToString(),
-                    today.Month.ToString("D2"), today.Day.ToString("D2"));
+                var dateFolder = $"{today.Month}-{today.Day:D2}";
+                var relativePath = Path.Combine("Uploads", today.Year.ToString(), dateFolder);
                 var fullPath = Path.Combine(_env.WebRootPath, relativePath);
                 Directory.CreateDirectory(fullPath);
 
@@ -190,8 +189,7 @@ namespace TPApp.Areas.Cms.Controllers
                     await clone.SaveAsync(sizedPath, GetEncoderForExtension(extension));
                 }
 
-                var datePart = $"{today.Year}/{today.Month:D2}/{today.Day:D2}";
-                var fileUrl = $"{_imageDomain}/{datePart}/{fileName}";
+                var fileUrl = $"{_imageDomain}/{today.Year}/{dateFolder}/{fileName}";
                 return Json(new { url = fileUrl });
             }
             catch (Exception ex)

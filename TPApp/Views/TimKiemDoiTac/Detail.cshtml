@@ -1,4 +1,4 @@
-﻿@model TPApp.ViewModel.TimKiemDoiTacDetailVm
+@model TPApp.ViewModel.TimKiemDoiTacDetailVm
 @{
     ViewData["Title"] = Model.TenSanPham;
 }
@@ -94,6 +94,16 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="clearfix" style="margin-top: 15px;">
+                                <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
+                                        data-target-datatype="Tìm kiếm đối tác"
+                                        data-target-id="@Model.TimDoiTacId"
+                                        data-target-title="@Model.TenSanPham"
+                                        data-target-url="@Context.Request.Path">
+                                    <i class="fa fa-flag"></i> Báo cáo vi phạm
+                                </button>
                             </div>
 
                         </div>
@@ -356,4 +366,5 @@
         ajaxJquery();
 
     </script>
+    @await Html.PartialAsync("_ReportViolationModal")
 }

@@ -343,6 +343,16 @@
 
                 </div>
 
+                <div class="clearfix" style="text-align: right; margin-top: 15px;">
+                    <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
+                            data-target-datatype="Nhà cung ứng"
+                            data-target-id="@Model.Id"
+                            data-target-title="@Model.FullName"
+                            data-target-url="@Context.Request.Path">
+                        <i class="fa fa-flag"></i> Báo cáo vi phạm
+                    </button>
+                </div>
+
                 @* ── RATING + VIEW WIDGET ── *@
                 <div class="mt-3">
                     @await Html.PartialAsync("_EntityRating", null, new ViewDataDictionary(ViewData) {
@@ -355,3 +365,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @await Html.PartialAsync("_ReportViolationModal")
+}

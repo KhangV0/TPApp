@@ -386,7 +386,8 @@ namespace TPApp.Areas.Cms.Controllers
         public async Task<IActionResult> QuickConfig(long id)
         {
             var entity = await _context.Contents.FindAsync(id);
-            if (entity == null) return NotFound();
+            if (entity == null)
+                return NotFound("Không tìm thấy bản ghi.");
 
             ViewBag.Statuses = new SelectList(
                 await _context.Statuses.AsNoTracking()
@@ -406,7 +407,25 @@ namespace TPApp.Areas.Cms.Controllers
         {
             var entity = await _context.Contents.FindAsync(id);
             if (entity == null)
-                return Json(new { success = false, message = "Không tìm thấy." });
+                return Json(new { success = false, message = "Không tìm thấy bản ghi." });
+
+            // FIX: Validate statusId exists in Status table
+            if (statusId.HasValue)
+            {
+                var statusExists = await _context.Statuses.AsNoTracking()
+                    .AnyAsync(s => s.StatusId == statusId.Value);
+                if (!statusExists)
+                    return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+            }
+
+            // FIX: Validate required fields before publishing (StatusId = 3)
+            if (statusId == 3)
+            {
+                if (string.IsNullOrWhiteSpace(entity.Title))
+                    return Json(new { success = false, message = "Không thể xuất bản: bài viết chưa có tiêu đề." });
+                if (!entity.MenuId.HasValue)
+                    return Json(new { success = false, message = "Không thể xuất bản: bài viết chưa có danh mục." });
+            }
 
             entity.StatusId = statusId;
             entity.IsHot = isHot;

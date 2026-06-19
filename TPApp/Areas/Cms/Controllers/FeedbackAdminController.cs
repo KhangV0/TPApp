@@ -179,6 +179,12 @@ namespace TPApp.Areas.Cms.Controllers
             if (entity == null)
                 return Json(new { success = false, message = "Không tìm thấy phản hồi." });
 
+            // FIX: Validate statusId exists in Status table
+            var statusExists = await _context.Statuses.AsNoTracking()
+                .AnyAsync(s => s.StatusId == statusId);
+            if (!statusExists)
+                return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+
             entity.StatusId = statusId;
             entity.Modified = DateTime.Now;
             entity.Modifier = User.Identity?.Name;

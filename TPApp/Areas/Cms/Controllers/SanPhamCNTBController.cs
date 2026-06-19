@@ -635,6 +635,22 @@ namespace TPApp.Areas.Cms.Controllers
             if (entity.SiteId.HasValue && entity.SiteId.Value != GetSiteId())
                 return Json(new { success = false, message = "Không thể cấu hình sản phẩm thuộc sàn khác." });
 
+            // FIX: Validate statusId exists in Status table
+            if (statusId.HasValue)
+            {
+                var statusExists = await _context.Statuses.AsNoTracking()
+                    .AnyAsync(s => s.StatusId == statusId.Value);
+                if (!statusExists)
+                    return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+            }
+
+            // FIX: Validate required fields before publishing (StatusId = 3)
+            if (statusId == 3)
+            {
+                if (string.IsNullOrWhiteSpace(entity.Name))
+                    return Json(new { success = false, message = "Không thể xuất bản: sản phẩm chưa có tên." });
+            }
+
             entity.StatusId = statusId;
             if (productType.HasValue && productType.Value is TypeCongNghe or TypeThietBi or TypeSanPhamTriTue)
                 entity.ProductType = productType.Value;
