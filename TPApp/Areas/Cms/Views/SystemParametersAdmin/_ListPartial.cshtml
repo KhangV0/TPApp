@@ -1,0 +1,57 @@
+@model IEnumerable<TPApp.Entities.SystemParameter>
+@{
+    int stt = ViewBag.StartIndex ?? 1;
+}
+
+@if (!Model.Any())
+{
+    <tr>
+        <td colspan="7" class="text-center">Không có dữ liệu.</td>
+    </tr>
+}
+else
+{
+    foreach (var item in Model)
+    {
+        <tr>
+            <td class="text-center">@(stt++)</td>
+            <td>
+                <strong>@item.Name</strong>
+            </td>
+            <td>@item.Val</td>
+            <td>@item.Domain</td>
+            <td>@item.Description</td>
+            <td class="text-center">
+                @if (item.Activated)
+                {
+                    <span class="badge bg-success">Đang hoạt động</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">Vô hiệu hóa</span>
+                }
+            </td>
+            <td class="text-center">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a href="#" class="btn btn-outline-primary btn-sm btn-edit" 
+                       data-id="@item.ID" 
+                       data-name="@item.Name" 
+                       data-val="@item.Val" 
+                       data-val2="@item.Val2" 
+                       data-domain="@item.Domain" 
+                       data-description="@item.Description" 
+                       data-issystem="@(item.IsSystem == true ? "true" : "false")"
+                       data-activated="@(item.Activated ? "true" : "false")"
+                       title="Sửa">
+                        <i class="fas fa-pen-to-square"></i>
+                    </a>
+                    <a href="#" class="btn @(item.Activated ? "btn-outline-danger" : "btn-outline-success") btn-sm btn-toggle-active" 
+                       data-id="@item.ID" 
+                       title="@(item.Activated ? "Vô hiệu hóa" : "Kích hoạt")">
+                        <i class="fas @(item.Activated ? "fa-ban" : "fa-check")"></i>
+                    </a>
+                </div>
+            </td>
+        </tr>
+    }
+}

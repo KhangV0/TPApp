@@ -1,0 +1,64 @@
+@model TPApp.Areas.Cms.Controllers.SysPermissionFormVm
+@{
+    ViewData["Title"] = "Cập nhật quyền";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card card-outline card-primary shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title">@ViewData["Title"]</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="FunctionId" />
+                    <input type="hidden" asp-for="RoleId" />
+                    <input type="hidden" asp-for="StatusId" />
+                    
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <!-- Readonly fields because they are composite primary keys -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tính năng</label>
+                        <select class="form-select" asp-for="FunctionId" asp-items="ViewBag.Functions" disabled>
+                        </select>
+                        <small class="text-muted">Không thể thay đổi tính năng sau khi đã phân quyền. Vui lòng xóa và tạo lại nếu cần đổi.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nhóm quyền (Role)</label>
+                        <select class="form-select" asp-for="RoleId" asp-items="ViewBag.Roles" disabled>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Trạng thái áp dụng</label>
+                        <select class="form-select" asp-for="StatusId" asp-items="ViewBag.Statuses" disabled>
+                        </select>
+                    </div>
+
+                    <!-- Editable fields -->
+                    <div class="mb-3">
+                        <label asp-for="AuditNumber" class="form-label fw-bold">Audit Number</label>
+                        <input asp-for="AuditNumber" class="form-control" type="number" />
+                    </div>
+
+                    <input type="hidden" asp-for="LanguageId" />
+                    <input type="hidden" asp-for="Domain" />
+                    <input type="hidden" asp-for="SiteId" />
+
+                    <div class="text-end mt-4">
+                        <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-times"></i> Hủy</a>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,86 @@
+@model TPApp.Areas.Cms.Controllers.SysFunctionFormVm
+@{
+    ViewData["Title"] = "Chỉnh sửa tính năng";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card card-outline card-primary shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title">@ViewData["Title"]</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="FunctionId" />
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="FunctionName" class="form-label fw-bold">Tên tính năng <span class="text-danger">*</span></label>
+                        <input asp-for="FunctionName" class="form-control" />
+                        <span asp-validation-for="FunctionName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="URL" class="form-label fw-bold">URL</label>
+                        <input asp-for="URL" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="HrefName" class="form-label fw-bold">HrefName</label>
+                        <input asp-for="HrefName" class="form-control" />
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="ParentId" class="form-label fw-bold">Tính năng cấp trên</label>
+                            <select asp-for="ParentId" class="form-select" asp-items="ViewBag.ParentFunctions">
+                                <option value="">-- Tính năng gốc (không có cấp trên) --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Sort" class="form-label fw-bold">Thứ tự sắp xếp</label>
+                            <input asp-for="Sort" class="form-control" type="number" />
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" asp-for="IsStatus" />
+                                <label class="form-check-label" asp-for="IsStatus">Kích hoạt (Hoạt động)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" asp-for="IsMenu" />
+                                <label class="form-check-label" asp-for="IsMenu">Là Menu</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" asp-for="IsShow" />
+                                <label class="form-check-label" asp-for="IsShow">Hiển thị</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" asp-for="LanguageId" />
+                    <input type="hidden" asp-for="Domain" />
+                    <input type="hidden" asp-for="SiteId" />
+
+                    <div class="text-end mt-4">
+                        <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-times"></i> Hủy</a>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

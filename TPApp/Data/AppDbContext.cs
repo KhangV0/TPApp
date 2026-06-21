@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using TPApp.Data.Entities;
@@ -29,6 +29,8 @@ namespace TPApp.Data
         public DbSet<Content> Contents { get; set; }
         public DbSet<ContentsYeuCau> ContentsYeuCaus { get; set; }
         public DbSet<Menu> Menus { get; set; }
+        public DbSet<SysFunction> SysFunctions { get; set; }
+        public DbSet<SysFuncRolesStatusPermission> SysFuncRolesStatusPermissions { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<KeywordEntity> KeywordEntities { get; set; }
         public DbSet<KeywordLienKet> KeywordLienKets { get; set; }
@@ -63,7 +65,8 @@ namespace TPApp.Data
             modelBuilder.Entity<SanPhamCNTBCategory>()
                 .HasKey(e => new { e.SanPhamCNTBId, e.CatId });
 
-
+            modelBuilder.Entity<SysFuncRolesStatusPermission>()
+                .HasKey(e => new { e.FunctionId, e.RoleId, e.StatusId });
             // Configure Identity Mapping to existing User table
             modelBuilder.Entity<ApplicationUser>(entity =>
             {

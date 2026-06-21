@@ -247,6 +247,64 @@
                         </a>
                     </li>
 
+                    @{
+                        var configCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+                        bool isConfigOpen = configCtrl == "SystemParametersAdmin" || configCtrl == "LogsAdmin" || configCtrl == "SysFunctionAdmin" || configCtrl == "SysPermissionAdmin" || configCtrl == "CmsRoleAdmin" || configCtrl == "RootSiteAdmin";
+                    }
+                    <li class="nav-item @(isConfigOpen ? "menu-open" : "")">
+                        <a href="#" class="nav-link @(isConfigOpen ? "active" : "")">
+                            <i class="nav-icon fas fa-cogs"></i>
+                            <p>
+                                Cấu hình hệ thống
+                                <i class="nav-arrow fas fa-angle-right"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="RootSiteAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "RootSiteAdmin" ? "active" : "")">
+                                    <i class="nav-icon fas fa-sitemap"></i>
+                                    <p>Quản lý Site (RootSite)</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="SysFunctionAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "SysFunctionAdmin" ? "active" : "")">
+                                    <i class="nav-icon fas fa-sitemap"></i>
+                                    <p>Tính năng hệ thống</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="CmsRoleAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "CmsRoleAdmin" ? "active" : "")">
+                                    <i class="nav-icon fas fa-users-cog"></i>
+                                    <p>Nhóm quyền (Roles)</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="SysPermissionAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "SysPermissionAdmin" ? "active" : "")">
+                                    <i class="nav-icon fas fa-user-shield"></i>
+                                    <p>Phân quyền tính năng</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="SystemParametersAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "SystemParametersAdmin" ? "active" : "")">
+                                    <i class="nav-icon far fa-circle"></i>
+                                    <p>Tham số hệ thống</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="LogsAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "LogsAdmin" ? "active" : "")">
+                                    <i class="nav-icon fas fa-history"></i>
+                                    <p>Nhật ký hệ thống</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
                 </ul>
             </nav>
         </div>

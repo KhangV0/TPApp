@@ -1,0 +1,35 @@
+@model IEnumerable<TPApp.Areas.Cms.Controllers.SysPermissionListItem>
+@{
+    int stt = ViewBag.StartIndex ?? 1;
+}
+
+@if (!Model.Any())
+{
+    <tr>
+        <td colspan="6" class="text-center">Không có dữ liệu.</td>
+    </tr>
+}
+else
+{
+    foreach (var item in Model)
+    {
+        <tr>
+            <td class="text-center">@(stt++)</td>
+            <td><strong>@item.FunctionName</strong></td>
+            <td><span class="badge bg-primary">@item.RoleName</span></td>
+            <td><span class="badge bg-secondary">@item.StatusName</span></td>
+            <td class="text-center">@item.AuditNumber</td>
+            <td class="text-center">
+                <div class="btn-group">
+                    <a href="@Url.Action("Edit", "SysPermissionAdmin", new { area = "Cms", functionId = item.FunctionId, roleId = item.RoleId, statusId = item.StatusId })" class="btn btn-sm btn-outline-primary" title="Sửa">
+                        <i class="fas fa-pen"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete" 
+                            data-fid="@item.FunctionId" data-rid="@item.RoleId" data-sid="@item.StatusId" title="Thu hồi (Xóa)">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    }
+}

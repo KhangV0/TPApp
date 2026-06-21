@@ -1,0 +1,66 @@
+@model IEnumerable<TPApp.Areas.Cms.Controllers.SysFunctionListItem>
+@{
+    int stt = ViewBag.StartIndex ?? 1;
+}
+
+@if (!Model.Any())
+{
+    <tr>
+        <td colspan="6" class="text-center">Không có dữ liệu.</td>
+    </tr>
+}
+else
+{
+    foreach (var item in Model)
+    {
+        <tr>
+            <td class="text-center">@(stt++)</td>
+            <td>
+                <strong>@item.FunctionName</strong>
+                @if (item.ParentId.HasValue && item.ParentId > 0)
+                {
+                    <div class="small text-muted">Trực thuộc: @item.ParentTitle</div>
+                }
+                @if (item.IsMenu == true)
+                {
+                    <span class="badge bg-info ms-2">Menu</span>
+                }
+                @if (item.IsShow == true)
+                {
+                    <span class="badge bg-secondary ms-2">Show</span>
+                }
+            </td>
+            <td>@item.URL</td>
+            <td class="text-center">@item.Sort</td>
+            <td class="text-center">
+                @if (item.IsStatus == true)
+                {
+                    <span class="badge bg-success"><i class="fas fa-check-circle"></i> Đang hoạt động</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger"><i class="fas fa-times-circle"></i> Vô hiệu hóa</span>
+                }
+            </td>
+            <td class="text-center">
+                <div class="btn-group">
+                    <a href="@Url.Action("Edit", "SysFunctionAdmin", new { area = "Cms", id = item.FunctionId })" class="btn btn-sm btn-outline-primary" title="Sửa">
+                        <i class="fas fa-pen"></i>
+                    </a>
+                    @if (item.IsStatus == true)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-toggle-active" data-id="@item.FunctionId" title="Vô hiệu hóa">
+                            <i class="fas fa-ban"></i>
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-success btn-toggle-active" data-id="@item.FunctionId" title="Kích hoạt">
+                            <i class="fas fa-check"></i>
+                        </button>
+                    }
+                </div>
+            </td>
+        </tr>
+    }
+}

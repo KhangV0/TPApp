@@ -1,0 +1,54 @@
+@model TPApp.Areas.Cms.Controllers.CmsRoleFormVm
+@{
+    ViewData["Title"] = "Cập nhật vai trò";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card card-outline card-primary shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title">@ViewData["Title"]</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="RoleId" />
+                    
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold">Tên vai trò <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold">Mô tả</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ParentId" class="form-label fw-bold">Vai trò cấp trên</label>
+                        <select asp-for="ParentId" class="form-select" asp-items="ViewBag.ParentRoles">
+                            <option value="">-- Là cấp cao nhất (không có cấp trên) --</option>
+                        </select>
+                    </div>
+
+                    <input type="hidden" asp-for="LanguageId" />
+                    <input type="hidden" asp-for="Domain" />
+                    <input type="hidden" asp-for="SiteId" />
+
+                    <div class="text-end mt-4">
+                        <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-times"></i> Hủy</a>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,74 @@
+@model TPApp.Areas.Cms.Controllers.RootSiteFormVm
+@{
+    ViewData["Title"] = "Thêm Site mới (RootSite)";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card card-outline card-primary shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title">@ViewData["Title"]</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label asp-for="SiteId" class="form-label fw-bold">Mã Site (SiteId) <span class="text-danger">*</span></label>
+                            <input asp-for="SiteId" class="form-control" type="number" />
+                            <span asp-validation-for="SiteId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-9">
+                            <label asp-for="SiteName" class="form-label fw-bold">Tên Site <span class="text-danger">*</span></label>
+                            <input asp-for="SiteName" class="form-control" />
+                            <span asp-validation-for="SiteName" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="DomainURL" class="form-label fw-bold">Domain URL</label>
+                            <input asp-for="DomainURL" class="form-control" placeholder="vd: https://abc.com" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Template" class="form-label fw-bold">Template</label>
+                            <input asp-for="Template" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="SourcePath" class="form-label fw-bold">Đường dẫn Source (SourcePath)</label>
+                        <input asp-for="SourcePath" class="form-control" />
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="NguoiLienHeId" class="form-label fw-bold">Mã Người liên hệ</label>
+                            <input asp-for="NguoiLienHeId" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="ThongTinLienHe" class="form-label fw-bold">Thông tin liên hệ</label>
+                            <input asp-for="ThongTinLienHe" class="form-control" />
+                        </div>
+                    </div>
+
+                    <input type="hidden" asp-for="LanguageId" />
+                    <input type="hidden" asp-for="Domain" />
+                    <input type="hidden" asp-for="ParentId" />
+
+                    <div class="text-end mt-4">
+                        <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-times"></i> Hủy</a>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Lưu dữ liệu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

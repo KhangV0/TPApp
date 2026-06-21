@@ -1,0 +1,33 @@
+Ngày 21/06/2026
+
+Bổ sung các module quản trị hệ thống (Cấu hình hệ thống) trong CMS:
+
+1. Quản lý Nhật ký hệ thống (LogsAdmin):
+   - Tạo Controller `LogsAdminController` và các Views tương ứng.
+   - Hiển thị danh sách các hoạt động (Logs) với chức năng tìm kiếm linh hoạt theo Action, Username, IP.
+
+2. Quản lý Tham số hệ thống (SystemParametersAdmin):
+   - Xây dựng đầy đủ CRUD.
+   - Thêm cột STT thay cho cột Id, cho phép sort theo cột trực tiếp trên Header.
+   - Bỏ textbox lọc theo domain, thêm nút "Bỏ lọc".
+
+3. Quản lý Tính năng hệ thống (SysFunctionAdmin):
+   - Tạo Entity `SysFunction` map với bảng SysFunction hiện có.
+   - Xây dựng giao diện quản trị dạng danh sách, thêm, sửa, xóa với kiến trúc tương đồng MenuAdmin.
+
+4. Quản lý Phân quyền tính năng (SysPermissionAdmin):
+   - Tạo Entity `SysFuncRolesStatusPermission` với Composite Primary Key (FunctionId, RoleId, StatusId) thông qua Fluent API trong AppDbContext.
+   - Giao diện quản lý phân quyền (cấp quyền và thu hồi quyền). Chức năng Thu hồi thực hiện xóa vật lý (DELETE) dưới DB với cảnh báo an toàn.
+   - Dropdown liên kết dữ liệu trực quan giữa Tên Tính Năng, Nhóm Quyền (Role) và Trạng Thái.
+
+5. Quản lý Nhóm Quyền (CmsRoleAdmin):
+   - Xây dựng module quản lý bảng `Roles` với các chức năng danh sách, tìm kiếm, thêm, sửa, xóa.
+   - Hỗ trợ Role đa cấp (ParentId).
+
+6. Quản lý Site / RootSite (RootSiteAdmin):
+   - Tạo module quản lý RootSite, quản trị các Site vệ tinh.
+   - Tự động gán thông tin Audit (Created, Creator, Modified, Modifier) khi thêm/sửa site.
+
+7. Tinh chỉnh giao diện:
+   - Thay đổi độ cao mặc định của CKEditor trong `ForumAdmin/Edit` để dễ dàng chỉnh sửa nội dung lớn.
+   - Đưa toàn bộ các menu mới vào nhóm "Cấu hình hệ thống" trên Sidebar (`_LayoutAdminLTE.cshtml`).

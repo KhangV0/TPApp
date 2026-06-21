@@ -1,0 +1,138 @@
+@model IEnumerable<TPApp.Entities.RootSite>
+@{
+    ViewData["Title"] = "Quản lý RootSite (Các site con)";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card card-outline card-primary">
+            <div class="card-header">
+                <h3 class="card-title">Danh sách Site</h3>
+                <div class="card-tools">
+                    <a asp-action="Create" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> Thêm mới
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Bộ lọc -->
+                <form id="frmFilter" class="mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto">
+                            <input type="text" class="form-control form-control-sm" id="keyword" name="keyword" value="@ViewBag.Keyword" placeholder="Tìm kiếm SiteName, DomainURL...">
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-secondary"><i class="fas fa-search"></i> Tìm kiếm</button>
+                            <a href="@Url.Action("Index", "RootSiteAdmin", new { area = "Cms" })" class="btn btn-sm btn-outline-secondary"><i class="fas fa-sync"></i> Bỏ lọc</a>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60" class="text-center text-uppercase small fw-bold">STT</th>
+                                <th width="100" class="text-center text-uppercase small fw-bold">SiteId</th>
+                                <th class="text-uppercase small fw-bold">Tên Site</th>
+                                <th class="text-uppercase small fw-bold">Domain URL</th>
+                                <th class="text-uppercase small fw-bold">Template</th>
+                                <th width="100" class="text-center text-uppercase small fw-bold">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tblData">
+                            <partial name="_ListPartial" model="Model" />
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Phân trang -->
+                @if (ViewBag.TotalPages > 1)
+                {
+                    <nav class="mt-3">
+                        <ul class="pagination pagination-sm m-0 float-right">
+                            <li class="page-item @(ViewBag.Page == 1 ? "disabled" : "")">
+                                <a class="page-link" href="#" data-page="@(ViewBag.Page - 1)">&laquo;</a>
+                            </li>
+                            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                            {
+                                <li class="page-item @(ViewBag.Page == i ? "active" : "")">
+                                    <a class="page-link" href="#" data-page="@i">@i</a>
+                                </li>
+                            }
+                            <li class="page-item @(ViewBag.Page == ViewBag.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="#" data-page="@(ViewBag.Page + 1)">&raquo;</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+    <script>
+        var currentPage = @ViewBag.Page;
+
+        function loadData(page) {
+            currentPage = page;
+            var data = $('#frmFilter').serialize() + '&page=' + page;
+            $.get('@Url.Action("Index", "RootSiteAdmin", new { area = "Cms" })', data, function (res) {
+                $('#tblData').html(res);
+            });
+        }
+
+        $(document).ready(function () {
+            // Lọc dữ liệu
+            $('#frmFilter').submit(function (e) {
+                e.preventDefault();
+                loadData(1);
+            });
+
+            // Phân trang
+            $(document).on('click', '.page-link', function (e) {
+                e.preventDefault();
+                var page = $(this).data('page');
+                if (page) {
+                    $('.page-item').removeClass('active');
+                    $(this).parent().addClass('active');
+                    loadData(page);
+                }
+            });
+
+            // Xóa
+            $(document).on('click', '.btn-delete', function () {
+                var id = $(this).data('id');
+
+                Swal.fire({
+                    title: 'Xóa Site này?',
+                    text: "Bạn có chắc chắn muốn xóa RootSite này? Hành động này không thể hoàn tác.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Đồng ý xóa',
+                    cancelButtonText: 'Hủy'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.post('@Url.Action("Delete", "RootSiteAdmin", new { area = "Cms" })', { 
+                            id: id,
+                            __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                        }, function (res) {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                loadData(currentPage);
+                            } else {
+                                toastr.error(res.message);
+                            }
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,30 @@
+@model IEnumerable<TPApp.Entities.Log>
+@{
+    int stt = ViewBag.StartIndex ?? 1;
+}
+
+@if (!Model.Any())
+{
+    <tr>
+        <td colspan="7" class="text-center">Không có dữ liệu nhật ký.</td>
+    </tr>
+}
+else
+{
+    foreach (var item in Model)
+    {
+        <tr>
+            <td class="text-center">@(stt++)</td>
+            <td>
+                <strong>@item.UserName</strong>
+            </td>
+            <td>@item.Content</td>
+            <td class="text-center">@item.EventID</td>
+            <td class="text-center">@item.FunctionID</td>
+            <td>@item.ClientIP</td>
+            <td class="text-center">
+                @(item.ActTime.HasValue ? item.ActTime.Value.ToString("dd/MM/yyyy HH:mm:ss") : "")
+            </td>
+        </tr>
+    }
+}
