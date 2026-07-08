@@ -69,15 +69,13 @@
                                 @Model.Detail.Author
                             </div>
 
-                            <div class="clearfix" style="text-align: right; margin-top: 15px;">
-                                <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
-                                        data-target-datatype="Yêu cầu công nghệ"
-                                        data-target-id="@Model.Detail.Id"
-                                        data-target-title="@Model.Detail.Title"
-                                        data-target-url="@Context.Request.Path">
-                                    <i class="fa fa-flag"></i> Báo cáo vi phạm
-                                </button>
-                            </div>
+                            @await Html.PartialAsync("_ContentUtilities", new TPApp.ViewModel.ContentUtilitiesVm
+                            {
+                                TargetDataType = "Yêu cầu công nghệ",
+                                TargetId = Model.Detail.Id,
+                                TargetTitle = Model.Detail.Title,
+                                ShareTitle = Model.Detail.Title
+                            })
 
                             <!-- ====== IMAGE CAROUSEL ====== -->
                             @if (Model.Images.Any())

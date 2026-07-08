@@ -19,6 +19,9 @@
                                 <img src="@item.SRC"
                                      class="d-block w-100"
                                      alt="@item.Title"
+                                     loading="@(i == 0 ? "eager" : "lazy")"
+                                     decoding="async"
+                                     fetchpriority="@(i == 0 ? "high" : "low")"
                                      style="border-radius:24px; object-fit:contain;"
                                      onerror="this.style.display='none'">
                             </a>

@@ -15,6 +15,7 @@
             });
         }
     </script>
+    @await Html.PartialAsync("_ReportViolationModal")
 }
 
 <div class="columns-container">
@@ -28,6 +29,14 @@
 
                 <!-- Phiếu yêu cầu công nghệ -->
                 @await Html.PartialAsync("_PhieuYeuCauCN", Model.PhieuYeuCau )
+
+                @await Html.PartialAsync("_ContentUtilities", new TPApp.ViewModel.ContentUtilitiesVm
+                {
+                    TargetDataType = "Yêu cầu chuyển giao công nghệ",
+                    TargetId = Model.MenuId,
+                    TargetTitle = "Yêu cầu chuyển giao công nghệ",
+                    ShareTitle = "Yêu cầu chuyển giao công nghệ"
+                })
 
                 <!-- ITEM NỔI BẬT (tương đương block đầu trong WebForms) -->
                 @if (Model.FirstItem != null)

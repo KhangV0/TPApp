@@ -1,0 +1,155 @@
+@model TPApp.Entities.ContentsYeuCau
+@{
+    ViewData["Title"] = "Chỉnh sửa Yêu cầu công nghệ";
+}
+
+<form asp-action="Edit" method="post" id="frmYeuCau">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="Domain" />
+    <input type="hidden" asp-for="LanguageId" />
+    <input type="hidden" asp-for="SiteId" />
+    <input type="hidden" asp-for="Created" />
+    <input type="hidden" asp-for="Creator" />
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h4 class="mb-0"><i class="fas fa-edit me-2 text-primary"></i> Chỉnh sửa Yêu cầu công nghệ</h4>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fas fa-save me-1"></i> Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary btn-sm">
+                <i class="fas fa-times me-1"></i> Hủy
+            </a>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            <strong>Vui lòng kiểm tra lại thông tin:</strong>
+            <div asp-validation-summary="All" class="mt-1"></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-3">
+        <div class="col-md-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0"><i class="fas fa-info-circle me-1"></i> Thông tin chung</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold">Tiêu đề <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" required />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="QueryString" class="form-label fw-bold">Slug (Đường dẫn tĩnh)</label>
+                        <input asp-for="QueryString" class="form-control" placeholder="De-trong-de-tu-dong-tao" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold">Tóm tắt</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Contents" class="form-label fw-bold">Nội dung chi tiết</label>
+                        <textarea asp-for="Contents" class="form-control editor" rows="8"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0"><i class="fas fa-cogs me-1"></i> Cấu hình & Hình ảnh</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="MenuId" class="form-label fw-bold">Danh mục <span class="text-danger">*</span></label>
+                        <select asp-for="MenuId" class="form-select" asp-items="ViewBag.Menus" required>
+                            <option value="">-- Chọn danh mục --</option>
+                        </select>
+                        <span asp-validation-for="MenuId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="StatusId" class="form-label fw-bold">Trạng thái <span class="text-danger">*</span></label>
+                        <select asp-for="StatusId" class="form-select" asp-items="ViewBag.StatusesList" required>
+                        </select>
+                        <span asp-validation-for="StatusId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PublishedDate" class="form-label fw-bold">Ngày xuất bản</label>
+                        <input asp-for="PublishedDate" class="form-control" type="datetime-local" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Image" class="form-label fw-bold">Ảnh đại diện (URL)</label>
+                        <div class="input-group">
+                            <input asp-for="Image" class="form-control" id="txtImage" />
+                            <button class="btn btn-outline-secondary" type="button" id="btnSelectImg">Chọn ảnh</button>
+                        </div>
+                        <div class="mt-2 text-center border p-2 bg-light">
+                            <img id="previewImage" src="@Model.Image" style="max-width: 100%; max-height: 150px; display: @(!string.IsNullOrEmpty(Model.Image) ? "block" : "none"); margin: 0 auto;" />
+                            <span id="noImageText" class="text-muted small" style="display: @(string.IsNullOrEmpty(Model.Image) ? "block" : "none");">Chưa có ảnh</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Preview Image
+            $('#txtImage').on('change', function() {
+                var url = $(this).val();
+                if (url) {
+                    $('#previewImage').attr('src', url).show();
+                    $('#noImageText').hide();
+                } else {
+                    $('#previewImage').hide();
+                    $('#noImageText').show();
+                }
+            });
+
+            // Ajax file upload
+            $('#btnSelectImg').on('click', function() {
+                var input = $('<input type="file" accept="image/*" style="display:none">');
+                input.on('change', function() {
+                    var file = this.files[0];
+                    if (!file) return;
+                    var formData = new FormData();
+                    formData.append('upload', file);
+                    $.ajax({
+                        url: '@Url.Action("Upload", "Upload", new { area = "Cms" })',
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        success: function(r) {
+                            if (r.url) {
+                                $('#txtImage').val(r.url).trigger('change');
+                                toastr.success('Upload thành công!');
+                            } else if (r.error) {
+                                toastr.error(r.error.message);
+                            }
+                        },
+                        error: function() { toastr.error('Upload thất bại.'); }
+                    });
+                });
+                input.trigger('click');
+            });
+        });
+    </script>
+}

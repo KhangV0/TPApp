@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -15,6 +16,7 @@ namespace TPApp.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IProductService _productService;
+        private readonly IMemoryCache _cache;
         // Analytics section is now static — no analytics service needed
         private readonly string _mainDomain;
         
@@ -26,29 +28,46 @@ namespace TPApp.Controllers
         public HomeController(
             AppDbContext context,
             IProductService productService,
+            IMemoryCache cache,
             IOptions<AppSettings> appSettings)
         {
             _context          = context;
             _productService   = productService;
+            _cache            = cache;
             _mainDomain       = appSettings.Value.MainDomain;
         }
 
         // ================= INDEX =================
         public async Task<IActionResult> Index()
         {
+            var lang = HttpContext.Session.GetInt32("LanguageId") ?? 1;
+            var cacheKey = $"home:index:{lang}:{_mainDomain}";
+            var data = await _cache.GetOrCreateAsync(cacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(3);
+                entry.SlidingExpiration = TimeSpan.FromMinutes(1);
+
+                return new HomeIndexCacheVm
+                {
+                    TinSuKien = LoadTinSuKien(),
+                    VideoCongNghe = LoadVideoCongNghe(),
+                    YeuCauCongNghe = LoadYeuCauCongNghe(),
+                    NewProducts = await _productService.GetNewProductsAsync(12)
+                };
+            }) ?? new HomeIndexCacheVm();
+
             var model = new HomeViewModel
             {
                 CongNgheMoiCapNhatHtml = "", 
                 ProductCNMoiCapNhatHtml = "",
-                TinSuKien = LoadTinSuKien(), 
-                VideoCongNghe = LoadVideoCongNghe(),
-                YeuCauCongNghe = LoadYeuCauCongNghe()
+                TinSuKien = data.TinSuKien, 
+                VideoCongNghe = data.VideoCongNghe,
+                YeuCauCongNghe = data.YeuCauCongNghe
             };
 
             // Single query — NewTech uses first 10, NewProducts uses all 12
-            var newProducts = await _productService.GetNewProductsAsync(12);
-            ViewBag.NewTech     = newProducts.Take(10).ToList();
-            ViewBag.NewProducts = newProducts;
+            ViewBag.NewTech     = data.NewProducts.Take(10).ToList();
+            ViewBag.NewProducts = data.NewProducts;
 
             return View(model);
         }
@@ -57,17 +76,29 @@ namespace TPApp.Controllers
         private List<TinSuKienTabVm> LoadTinSuKien()
         {
             var menus = _context.Menus
+                .AsNoTracking()
                 .Where(x => TinSuKienMenus.Contains(x.MenuId))
                 .OrderBy(x => x.Sort)
                 .ToList();
+
+            var menuIds = menus.Select(x => x.MenuId).ToList();
+            var childIdsByParent = _context.Menus
+                .AsNoTracking()
+                .Where(x => x.ParentId.HasValue && menuIds.Contains(x.ParentId.Value))
+                .Select(x => new { ParentId = x.ParentId!.Value, x.MenuId })
+                .ToList()
+                .GroupBy(x => x.ParentId)
+                .ToDictionary(x => x.Key, x => x.Select(i => i.MenuId).ToList());
 
             var result = new List<TinSuKienTabVm>();
 
             foreach (var m in menus)
             {
-                var childIds = uspSelectSubMenu(m.MenuId);
+                childIdsByParent.TryGetValue(m.MenuId, out var childIds);
+                childIds ??= new List<int>();
 
                 var items = _context.Contents
+                    .AsNoTracking()
                     .Where(x => (x.MenuId == m.MenuId || childIds.Contains(x.MenuId ?? 0))
                              && x.StatusId == 3)
                     .OrderByDescending(x => x.PublishedDate)
@@ -95,9 +126,10 @@ namespace TPApp.Controllers
         // ================= VIDEO =================
         private List<VideoVm> LoadVideoCongNghe()
         {
-             var childIds = uspSelectSubMenu(VIDEO_MENU_ID);
+            var childIds = uspSelectSubMenu(VIDEO_MENU_ID);
 
             return _context.Contents
+                .AsNoTracking()
                 .Where(x => (x.MenuId == VIDEO_MENU_ID || childIds.Contains(x.MenuId ?? 0))
                          && x.StatusId == 3)
                 .OrderByDescending(x => x.PublishedDate)
@@ -118,6 +150,7 @@ namespace TPApp.Controllers
             var childIds = uspSelectSubMenu(YEU_CAU_MENU_ID);
 
             var list = _context.ContentsYeuCaus
+                .AsNoTracking()
                 .Where(x => (x.MenuId == YEU_CAU_MENU_ID || childIds.Contains(x.MenuId ?? 0))
                          && x.StatusId == 3)
                 .OrderByDescending(x => x.PublishedDate)
@@ -152,6 +185,7 @@ namespace TPApp.Controllers
         private List<int> uspSelectSubMenu(int parentId)
         {
             return _context.Menus
+                .AsNoTracking()
                 .Where(x => x.ParentId == parentId)
                 .Select(x => x.MenuId)
                 .ToList();
@@ -168,6 +202,14 @@ namespace TPApp.Controllers
             };
         }
         // ================= DASHBOARD HỢP ĐỒNG =================
+        private sealed class HomeIndexCacheVm
+        {
+            public List<TinSuKienTabVm> TinSuKien { get; set; } = new();
+            public List<VideoVm> VideoCongNghe { get; set; } = new();
+            public YeuCauCongNgheVm YeuCauCongNghe { get; set; } = new();
+            public List<SanPhamCNTB> NewProducts { get; set; } = new();
+        }
+
         public IActionResult ContractDashboard()
         {
             return View();

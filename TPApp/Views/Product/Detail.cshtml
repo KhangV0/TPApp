@@ -45,16 +45,14 @@
                         break;
                 }
 
-                <div class="clearfix" style="text-align: right; margin-top: 15px;">
-                    <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
-                            data-target-datatype="Sản phẩm CNTB"
-                            data-target-subtype="@typeName"
-                            data-target-id="@Model.Product.ID"
-                            data-target-title="@Model.Product.Name"
-                            data-target-url="@Context.Request.Path">
-                        <i class="fa fa-flag"></i> Báo cáo vi phạm
-                    </button>
-                </div>
+                @await Html.PartialAsync("_ContentUtilities", new ContentUtilitiesVm
+                {
+                    TargetDataType = "Sản phẩm CNTB",
+                    TargetSubType = typeName,
+                    TargetId = Model.Product.ID,
+                    TargetTitle = Model.Product.Name,
+                    ShareTitle = Model.Product.Name
+                })
 
                 @* ── Rating + View Widget ── *@
                 <div class="mt-4">

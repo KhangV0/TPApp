@@ -31,6 +31,7 @@
                                         {
                                             <iframe src="@video.VideoUrl"
                                                     title="@video.Title"
+                                                    loading="lazy"
                                                     frameborder="0"
                                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                     allowfullscreen></iframe>
@@ -41,6 +42,8 @@
                                                 <img src="@video.ImageUrl"
                                                      class="w-100"
                                                      style="object-fit:cover; height:100%;"
+                                                     loading="lazy"
+                                                     decoding="async"
                                                      alt="@video.Title" />
                                             </a>
                                         }

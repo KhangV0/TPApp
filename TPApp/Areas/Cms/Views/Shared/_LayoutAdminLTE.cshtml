@@ -101,7 +101,8 @@
                         bool isMenuAdmin = postsCtrl == "MenuAdmin";
                         bool isCategoryAdmin = postsCtrl == "CategoryAdmin";
                         bool isImageAdverAdmin = postsCtrl == "ImageAdverAdmin";
-                        bool isContentGroup = isPosts || isMenuAdmin || isCategoryAdmin || isImageAdverAdmin;
+                        bool isYeuCau = postsCtrl == "YeuCauCongNgheAdmin";
+                        bool isContentGroup = isPosts || isMenuAdmin || isCategoryAdmin || isImageAdverAdmin || isYeuCau;
                     }
                     <li class="nav-item @(isContentGroup ? "menu-open" : "")">
                         <a href="#" class="nav-link @(isContentGroup ? "active" : "")">
@@ -138,6 +139,13 @@
                                    class="nav-link @(isImageAdverAdmin ? "active" : "")">
                                     <i class="nav-icon fas fa-ad"></i>
                                     <p>Quản lý Quảng cáo</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="YeuCauCongNgheAdmin" asp-action="Index"
+                                   class="nav-link @(isYeuCau ? "active" : "")">
+                                    <i class="nav-icon fas fa-lightbulb"></i>
+                                    <p>Yêu cầu công nghệ</p>
                                 </a>
                             </li>
                         </ul>

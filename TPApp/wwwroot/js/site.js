@@ -23,21 +23,23 @@
     });
 
     // ====== INIT OWL ======
-    $(".owl-carousel").owlCarousel({
-        items: 4,
-        loop: true,
-        nav: true,
-        dots: false,
-        margin: 30,
-        autoplay: true,
-        autoplayTimeout: 3000,
-        autoplayHoverPause: true,
-        responsive: {
-            0: { items: 2 },
-            600: { items: 4 },
-            1000: { items: 4 }
-        }
-    });
+    if ($.fn.owlCarousel && $(".owl-carousel").length) {
+        $(".owl-carousel").owlCarousel({
+            items: 4,
+            loop: true,
+            nav: true,
+            dots: false,
+            margin: 30,
+            autoplay: true,
+            autoplayTimeout: 3000,
+            autoplayHoverPause: true,
+            responsive: {
+                0: { items: 2 },
+                600: { items: 4 },
+                1000: { items: 4 }
+            }
+        });
+    }
 
 });
 

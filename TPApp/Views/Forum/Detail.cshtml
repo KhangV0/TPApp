@@ -151,13 +151,13 @@
                                             </button>
                                         </div>
                                     </form>
-                                    <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
-                                            data-target-datatype="Thảo luận"
-                                            data-target-id="@Model.Id"
-                                            data-target-title="@Model.Title"
-                                            data-target-url="@Context.Request.Path">
-                                        <i class="fa fa-flag"></i> Báo cáo vi phạm
-                                    </button>
+                                    @await Html.PartialAsync("_ContentUtilities", new ContentUtilitiesVm
+                                    {
+                                        TargetDataType = "Thảo luận",
+                                        TargetId = Model.Id,
+                                        TargetTitle = Model.Title,
+                                        ShareTitle = Model.Title
+                                    })
                                 </div>
                             </div>
                         </div>

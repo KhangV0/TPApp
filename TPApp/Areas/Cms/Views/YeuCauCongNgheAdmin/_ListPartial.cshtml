@@ -1,0 +1,74 @@
+@model IEnumerable<TPApp.Entities.ContentsYeuCau>
+
+<table class="table table-striped table-hover mb-0 text-sm table-bordered">
+    <thead class="table-light">
+        <tr>
+            <th class="text-center" style="width: 40px;">#</th>
+            <th class="text-center" style="width: 80px;">Hình ảnh</th>
+            <th class="sortable text-primary" data-sort="title" role="button">Tiêu đề</th>
+            <th class="text-center" style="width: 150px;">Danh mục</th>
+            <th class="sortable text-center text-primary" style="width: 120px;" data-sort="published" role="button">Ngày xuất bản</th>
+            <th class="text-center" style="width: 100px;">Trạng thái</th>
+            <th class="text-center" style="width: 100px;">Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            int i = 1;
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td class="text-center align-middle">@i</td>
+                    <td class="text-center align-middle">
+                        @if (!string.IsNullOrEmpty(item.Image))
+                        {
+                            <img src="@item.Image" alt="@item.Title" class="img-thumbnail" style="max-height: 50px; max-width: 50px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <i class="fas fa-image text-muted fa-2x"></i>
+                        }
+                    </td>
+                    <td class="align-middle">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="fw-bold text-decoration-none">@item.Title</a>
+                        @if (!string.IsNullOrEmpty(item.Description))
+                        {
+                            <div class="small text-muted text-truncate" style="max-width: 300px;">@item.Description</div>
+                        }
+                    </td>
+                    <td class="text-center align-middle">
+                        <span class="badge bg-info text-dark">ID: @item.MenuId</span>
+                    </td>
+                    <td class="text-center align-middle">
+                        @(item.PublishedDate?.ToString("dd/MM/yyyy HH:mm"))
+                    </td>
+                    <td class="text-center align-middle">
+                        <div class="form-check form-switch d-flex justify-content-center">
+                            <input class="form-check-input toggle-activate" type="checkbox" role="switch" 
+                                   data-id="@item.Id" @(item.StatusId == 3 ? "checked" : "") title="Xuất bản/Bản nháp">
+                        </div>
+                    </td>
+                    <td class="text-center align-middle">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-xs btn-outline-primary" title="Sửa">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button type="button" class="btn btn-xs btn-outline-danger btn-delete" data-id="@item.Id" title="Xóa">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                </tr>
+                i++;
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="7" class="text-center py-4 text-muted">
+                    <i class="fas fa-box-open fa-3x mb-3 opacity-50"></i>
+                    <p class="mb-0">Chưa có dữ liệu.</p>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

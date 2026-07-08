@@ -1,5 +1,6 @@
 @model TPApp.ViewModel.NewsDetailVm
 @using TPApp.Web.Helpers
+@using TPApp.ViewModel
 @{
     Layout = "_Layout";
 }
@@ -35,15 +36,13 @@
                             @Model.Author
                         </div>
 
-                        <div class="clearfix" style="text-align: right; margin-top: 15px;">
-                            <button class="btn btn-default btn-sm btn-report-violation" style="color: #d9534f; border-color: #d9534f;"
-                                    data-target-datatype="Tin tức"
-                                    data-target-id="@Model.Id"
-                                    data-target-title="@Model.Title"
-                                    data-target-url="@Context.Request.Path">
-                                <i class="fa fa-flag"></i> Báo cáo vi phạm
-                            </button>
-                        </div>
+                        @await Html.PartialAsync("_ContentUtilities", new ContentUtilitiesVm
+                        {
+                            TargetDataType = "Tin tức",
+                            TargetId = Model.Id,
+                            TargetTitle = Model.Title,
+                            ShareTitle = Model.Title
+                        })
 
                         @* ===== IMAGE CAROUSEL (TypeId = 4) ===== *@
                         @if (Model.Images != null && Model.Images.Any())
