@@ -47,7 +47,10 @@
                     <div class="mb-3">
                         <label asp-for="QueryString" class="form-label fw-bold">Slug (Đường dẫn tĩnh)</label>
                         <input asp-for="QueryString" class="form-control" placeholder="De-trong-de-tu-dong-tao" />
-                        <small class="text-muted">Nếu để trống, hệ thống sẽ tự động tạo từ tiêu đề.</small>
+                        <small class="text-muted">
+                            Nếu để trống, hệ thống sẽ tự động tạo từ tiêu đề.
+                            Xem trước: <code id="slugPreview" class="text-primary">(tự động tạo từ tiêu đề)</code>
+                        </small>
                     </div>
 
                     <div class="mb-3">
@@ -107,6 +110,7 @@
 </form>
 
 @section Scripts {
+    <script src="https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.umd.js"></script>
     <script>
         $(document).ready(function() {
             // Preview Image
@@ -149,16 +153,89 @@
                 input.trigger('click');
             });
             
-            // Generate slug automatically
+            // Auto-generate slug from Title on blur
             $('#Title').on('blur', function() {
-                var slug = $('#QueryString').val();
-                if (!slug) {
+                if ($('#QueryString').val().trim() === '') {
                     var title = $(this).val();
-                    if (title && typeof generateSlug === 'function') {
-                        $('#QueryString').val(generateSlug(title));
+                    if (title) {
+                        $('#QueryString').val(slugifyVi(title));
                     }
                 }
             });
+
+            // Preview live slug while typing title (only if QueryString is empty)
+            $('#Title').on('input', function() {
+                if ($('#QueryString').val().trim() === '') {
+                    $('#slugPreview').text(slugifyVi($(this).val()) || '...');
+                }
+            });
+
+            // Clear slug preview if user manually types in QueryString
+            $('#QueryString').on('input', function() {
+                var val = $(this).val().trim();
+                $('#slugPreview').text(val || '(tự động tạo từ tiêu đề)');
+            });
         });
+
+        function slugifyVi(text) {
+            if (!text) return '';
+            var from = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ' +
+                       'ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ';
+            var to   = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd' +
+                       'AAAAAAAAAAAAAAAAAEEEEEEEEEEEIIIIIOOOOOOOOOOOOOOOOOUUUUUUUUUUUYYYYYD';
+            for (var i = 0; i < from.length; i++) {
+                text = text.split(from[i]).join(to[i]);
+            }
+            return text
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .replace(/\s+/g, '-')
+                .replace(/-{2,}/g, '-')
+                .replace(/^-+|-+$/g, '');
+        }
+
+        // Init CKEditor
+        if (typeof CKEDITOR !== 'undefined') {
+            const { ClassicEditor, Essentials, Bold, Italic, Link, Paragraph,
+                    Heading, List, BlockQuote, Table, TableToolbar, Image, ImageUpload,
+                    MediaEmbed, SourceEditing, Alignment, Font, HtmlEmbed,
+                    SimpleUploadAdapter } = CKEDITOR;
+
+            ClassicEditor.create(document.querySelector('.editor'), {
+                plugins: [
+                    Essentials, Bold, Italic, Link, Paragraph, Heading,
+                    List, BlockQuote, Table, TableToolbar, Image, ImageUpload,
+                    MediaEmbed, SourceEditing, Alignment, Font, HtmlEmbed,
+                    SimpleUploadAdapter
+                ],
+                toolbar: {
+                    items: [
+                        'heading', '|',
+                        'bold', 'italic', 'link', '|',
+                        'alignment', '|',
+                        'fontSize', 'fontColor', '|',
+                        'bulletedList', 'numberedList', '|',
+                        'blockQuote', 'insertTable', '|',
+                        'imageUpload', 'mediaEmbed', 'htmlEmbed', '|',
+                        'sourceEditing', '|',
+                        'undo', 'redo'
+                    ]
+                },
+                simpleUpload: {
+                    uploadUrl: '@Url.Action("Upload", "Upload", new { area = "Cms" })',
+                    withCredentials: true
+                },
+                mediaEmbed: { previewsInData: true }
+            }).catch(err => console.error(err));
+        }
     </script>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.css" />
+    <style>
+        .ck-editor__editable_inline {
+            min-height: 300px;
+        }
+    </style>
 }

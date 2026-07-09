@@ -109,6 +109,7 @@
 </form>
 
 @section Scripts {
+    <script src="https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.umd.js"></script>
     <script>
         $(document).ready(function() {
             // Preview Image
@@ -151,5 +152,49 @@
                 input.trigger('click');
             });
         });
+
+        // Init CKEditor
+        if (typeof CKEDITOR !== 'undefined') {
+            const { ClassicEditor, Essentials, Bold, Italic, Link, Paragraph,
+                    Heading, List, BlockQuote, Table, TableToolbar, Image, ImageUpload,
+                    MediaEmbed, SourceEditing, Alignment, Font, HtmlEmbed,
+                    SimpleUploadAdapter } = CKEDITOR;
+
+            ClassicEditor.create(document.querySelector('.editor'), {
+                plugins: [
+                    Essentials, Bold, Italic, Link, Paragraph, Heading,
+                    List, BlockQuote, Table, TableToolbar, Image, ImageUpload,
+                    MediaEmbed, SourceEditing, Alignment, Font, HtmlEmbed,
+                    SimpleUploadAdapter
+                ],
+                toolbar: {
+                    items: [
+                        'heading', '|',
+                        'bold', 'italic', 'link', '|',
+                        'alignment', '|',
+                        'fontSize', 'fontColor', '|',
+                        'bulletedList', 'numberedList', '|',
+                        'blockQuote', 'insertTable', '|',
+                        'imageUpload', 'mediaEmbed', 'htmlEmbed', '|',
+                        'sourceEditing', '|',
+                        'undo', 'redo'
+                    ]
+                },
+                simpleUpload: {
+                    uploadUrl: '@Url.Action("Upload", "Upload", new { area = "Cms" })',
+                    withCredentials: true
+                },
+                mediaEmbed: { previewsInData: true }
+            }).catch(err => console.error(err));
+        }
     </script>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.css" />
+    <style>
+        .ck-editor__editable_inline {
+            min-height: 300px;
+        }
+    </style>
 }

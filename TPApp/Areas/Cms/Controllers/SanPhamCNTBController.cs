@@ -11,11 +11,13 @@ using TPApp.Data;
 using TPApp.Entities;
 using TPApp.Interfaces;
 using TPApp.Services;
+using TPApp.Filters;
 
 namespace TPApp.Areas.Cms.Controllers
 {
     [Area("Cms")]
     [Authorize(Policy = "CmsAccess")]
+    [TypeFilter(typeof(ClearHomeCacheFilter))]
     public class SanPhamCNTBController : Controller
     {
         private readonly AppDbContext _context;

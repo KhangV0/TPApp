@@ -5,10 +5,13 @@
 
 <div class="d-flex align-items-center justify-content-between mb-3">
     <h4 class="mb-0"><i class="fas fa-list-alt me-2 text-primary"></i> Danh sách Yêu cầu công nghệ</h4>
-    <div>
+    <div class="d-flex gap-2">
         <a asp-action="Create" class="btn btn-primary btn-sm">
             <i class="fas fa-plus me-1"></i> Thêm mới
         </a>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="btnBulkDelete" disabled>
+            <i class="fas fa-trash-alt me-1"></i> Xóa chọn
+        </button>
     </div>
 </div>
 
@@ -55,6 +58,27 @@
     }
 </div>
 
+<!-- ─── Quick Config Modal ─── -->
+<div class="modal fade" id="configModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="fas fa-gear me-1"></i> Cấu hình nhanh</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="configModalBody">
+                <div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveConfig">
+                    <i class="fas fa-save me-1"></i> Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         var baseUrl = '@Url.Action("Index", "YeuCauCongNgheAdmin", new { area = "Cms" })';
@@ -74,6 +98,7 @@
                 e.preventDefault();
                 var p = $(this).data('page');
                 if (p && p != currentPage) {
+                    currentPage = p;
                     $('#page').val(p);
                     loadData();
                 }
@@ -93,47 +118,119 @@
                 loadData();
             });
 
+            // Checkbox + Bulk Delete
+            $(document).on('change', '#chkAll', function() { $('.chkRow:not(:disabled)').prop('checked', this.checked); toggleBulk(); });
+            $(document).on('change', '.chkRow', toggleBulk);
+            function toggleBulk() { $('#btnBulkDelete').prop('disabled', !$('.chkRow:checked').length); }
+
+            // Delete single
             $(document).on('click', '.btn-delete', function (e) {
                 e.preventDefault();
                 var id = $(this).data('id');
-                if (confirm('Bạn có chắc chắn muốn xóa mục này?')) {
-                    $.post('@Url.Action("Delete", "YeuCauCongNgheAdmin", new { area = "Cms" })', 
-                    { id: id, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() }, 
-                    function (res) {
-                        if (res.success) {
-                            toastr.success(res.message);
-                            loadData();
-                        } else {
-                            toastr.error(res.message);
-                        }
-                    });
-                }
+                var token = $('input[name="__RequestVerificationToken"]').val() || '';
+                Swal.fire({
+                    title: 'Xác nhận xóa?', text: 'Bạn chắc chắn muốn xóa yêu cầu công nghệ #' + id + '?',
+                    icon: 'warning', showCancelButton: true,
+                    confirmButtonColor: '#d33', cancelButtonColor: '#6c757d',
+                    confirmButtonText: '<i class="fas fa-trash"></i> Xóa', cancelButtonText: 'Hủy'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        $.post('@Url.Action("Delete", "YeuCauCongNgheAdmin", new { area = "Cms" })', 
+                        { id: id, __RequestVerificationToken: token }, 
+                        function (res) {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                loadData();
+                            } else {
+                                toastr.error(res.message);
+                            }
+                        });
+                    }
+                });
             });
 
-            $(document).on('change', '.toggle-activate', function () {
+            // Quick Config
+            $(document).on('click', '.btn-config', function(e) {
+                e.preventDefault();
                 var id = $(this).data('id');
-                $.post('@Url.Action("ToggleActivate", "YeuCauCongNgheAdmin", new { area = "Cms" })', 
-                { id: id, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() }, 
-                function (res) {
-                    if (res.success) {
-                        toastr.success(res.message);
-                    } else {
-                        toastr.error(res.message);
+                var token = $('input[name="__RequestVerificationToken"]').val() || '';
+                $('#configModalBody').html('<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i></div>');
+                $('#configModal').modal('show');
+                $.get('@Url.Action("QuickConfig", "YeuCauCongNgheAdmin", new { area = "Cms" })', { id: id }, function(html) {
+                    $('#configModalBody').html(html);
+                }).fail(function(xhr) {
+                    $('#configModalBody').html('<div class="alert alert-danger mb-0"><i class="fas fa-exclamation-triangle me-1"></i> Không thể tải cấu hình. Bản ghi có thể đã bị xóa.</div>');
+                });
+                
+                $('#btnSaveConfig').off('click').on('click', function() {
+                    var $btn = $(this);
+                    $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> Đang lưu...');
+                    var formData = $('#quickConfigForm').serialize() + '&__RequestVerificationToken=' + encodeURIComponent(token);
+                    $.post('@Url.Action("QuickConfig", "YeuCauCongNgheAdmin", new { area = "Cms" })', formData, function(r) {
+                        if (r.success) {
+                            toastr.success(r.message);
+                            $('#configModal').modal('hide');
+                            loadData();
+                        } else {
+                            toastr.error(r.message);
+                        }
+                    }).fail(function() {
+                        toastr.error('Lỗi kết nối máy chủ.');
+                    }).always(function() {
+                        $btn.prop('disabled', false).html('<i class="fas fa-save me-1"></i> Lưu');
+                    });
+                });
+            });
+
+            // Bulk delete
+            $('#btnBulkDelete').on('click', function() {
+                var ids = $('.chkRow:checked').map(function() { return $(this).val(); }).get();
+                if (!ids.length) return;
+                var token = $('input[name="__RequestVerificationToken"]').val() || '';
+                Swal.fire({
+                    title: 'Xóa nhiều mục?', text: 'Bạn chắc chắn xóa ' + ids.length + ' mục đã chọn?',
+                    icon: 'warning', showCancelButton: true,
+                    confirmButtonColor: '#d33', cancelButtonColor: '#6c757d',
+                    confirmButtonText: '<i class="fas fa-trash"></i> Xóa tất cả', cancelButtonText: 'Hủy'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        var promises = ids.map(function(id) {
+                            return $.post('@Url.Action("Delete", "YeuCauCongNgheAdmin", new { area = "Cms" })',
+                                { id: id, __RequestVerificationToken: token });
+                        });
+                        $.when.apply($, promises).then(function() {
+                            toastr.success('Đã xóa ' + ids.length + ' mục.');
+                            loadData();
+                        });
                     }
                 });
             });
         });
 
         function loadData() {
-            var url = baseUrl + '?' + $('#frmSearch').serialize();
-            history.pushState(null, '', url);
+            var params = $('#frmSearch').serialize();
             
-            $('#tableContainer').html('<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x text-primary"></i></div>');
+            $('#tableContainer').css('opacity', '0.5');
             
-            $.get(url, function (html) {
-                $('#tableContainer').html(html);
-                currentPage = parseInt($('#page').val());
-                renderPagination(totalPages, currentPage);
+            $.ajax({
+                url: baseUrl,
+                data: params,
+                type: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: function (html) {
+                    $('#tableContainer').html(html).css('opacity', '1');
+                    currentPage = parseInt($('#page').val()) || 1;
+                    
+                    // Reset checkboxes and button state
+                    $('#chkAll').prop('checked', false);
+                    $('#btnBulkDelete').prop('disabled', true);
+                    
+                    renderPagination(totalPages, currentPage);
+                },
+                error: function() {
+                    toastr.error('Lỗi tải dữ liệu.');
+                    $('#tableContainer').css('opacity', '1');
+                }
             });
         }
 

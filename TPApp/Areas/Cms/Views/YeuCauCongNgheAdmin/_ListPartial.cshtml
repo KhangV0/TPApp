@@ -1,74 +1,145 @@
 @model IEnumerable<TPApp.Entities.ContentsYeuCau>
+@{
+    var totalCount = ViewBag.TotalCount ?? 0;
+    var totalPages = ViewBag.TotalPages ?? 1;
+    var page = ViewBag.Page ?? 1;
+    var pageSize = ViewBag.PageSize ?? 20;
+}
 
-<table class="table table-striped table-hover mb-0 text-sm table-bordered">
-    <thead class="table-light">
-        <tr>
-            <th class="text-center" style="width: 40px;">#</th>
-            <th class="text-center" style="width: 80px;">Hình ảnh</th>
-            <th class="sortable text-primary" data-sort="title" role="button">Tiêu đề</th>
-            <th class="text-center" style="width: 150px;">Danh mục</th>
-            <th class="sortable text-center text-primary" style="width: 120px;" data-sort="published" role="button">Ngày xuất bản</th>
-            <th class="text-center" style="width: 100px;">Trạng thái</th>
-            <th class="text-center" style="width: 100px;">Thao tác</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model != null && Model.Any())
-        {
-            int i = 1;
-            foreach (var item in Model)
-            {
+<span id="partialTotalCount" class="d-none">@totalCount</span>
+
+<div class="card-body p-0">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
                 <tr>
-                    <td class="text-center align-middle">@i</td>
-                    <td class="text-center align-middle">
-                        @if (!string.IsNullOrEmpty(item.Image))
-                        {
-                            <img src="@item.Image" alt="@item.Title" class="img-thumbnail" style="max-height: 50px; max-width: 50px; object-fit: cover;" />
-                        }
-                        else
-                        {
-                            <i class="fas fa-image text-muted fa-2x"></i>
-                        }
-                    </td>
-                    <td class="align-middle">
-                        <a asp-action="Edit" asp-route-id="@item.Id" class="fw-bold text-decoration-none">@item.Title</a>
-                        @if (!string.IsNullOrEmpty(item.Description))
-                        {
-                            <div class="small text-muted text-truncate" style="max-width: 300px;">@item.Description</div>
-                        }
-                    </td>
-                    <td class="text-center align-middle">
-                        <span class="badge bg-info text-dark">ID: @item.MenuId</span>
-                    </td>
-                    <td class="text-center align-middle">
-                        @(item.PublishedDate?.ToString("dd/MM/yyyy HH:mm"))
-                    </td>
-                    <td class="text-center align-middle">
-                        <div class="form-check form-switch d-flex justify-content-center">
-                            <input class="form-check-input toggle-activate" type="checkbox" role="switch" 
-                                   data-id="@item.Id" @(item.StatusId == 3 ? "checked" : "") title="Xuất bản/Bản nháp">
-                        </div>
-                    </td>
-                    <td class="text-center align-middle">
-                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-xs btn-outline-primary" title="Sửa">
-                            <i class="fas fa-edit"></i>
-                        </a>
-                        <button type="button" class="btn btn-xs btn-outline-danger btn-delete" data-id="@item.Id" title="Xóa">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                    </td>
+                    <th style="width:35px"><input type="checkbox" id="chkAll" class="form-check-input" /></th>
+                    <th style="width:120px">Thao tác</th>
+                    <th style="width:50px">Ảnh</th>
+                    <th class="sortable" data-sort="title" style="cursor:pointer">
+                        Tiêu đề <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
+                    <th class="sortable" data-sort="status" style="cursor:pointer;width:130px">
+                        Trạng thái <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
+                    <th class="sortable" data-sort="published" style="cursor:pointer;width:150px">
+                        Ngày đăng <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
+                    <th class="sortable" data-sort="viewed" style="cursor:pointer;width:70px">
+                        Xem <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
+                    <th style="width:80px">Hot/New</th>
+                    <th class="sortable d-none d-md-table-cell" data-sort="creator" style="cursor:pointer;width:130px">
+                        Người tạo <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
+                    <th class="sortable d-none d-md-table-cell" data-sort="created" style="cursor:pointer;width:130px">
+                        Ngày tạo <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
                 </tr>
-                i++;
-            }
-        }
-        else
-        {
-            <tr>
-                <td colspan="7" class="text-center py-4 text-muted">
-                    <i class="fas fa-box-open fa-3x mb-3 opacity-50"></i>
-                    <p class="mb-0">Chưa có dữ liệu.</p>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+            </thead>
+            <tbody>
+                @if (Model == null || !Model.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center py-5 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3 d-block opacity-25"></i>
+                            Không có dữ liệu. Hãy thêm yêu cầu công nghệ mới!
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-center">
+                            @{
+                                var isPublished = item.StatusId == 3;
+                                var canDelete = !isPublished;
+                            }
+                                <input type="checkbox" class="form-check-input chkRow" value="@item.Id" @(canDelete ? "" : "disabled") />
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Edit" asp-route-id="@item.Id"
+                                       class="btn btn-outline-primary" title="Sửa">
+                                        <i class="fas fa-pen"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-warning btn-config"
+                                            data-id="@item.Id" title="Cấu hình nhanh">
+                                        <i class="fas fa-gear"></i>
+                                    </button>
+                                    @if (canDelete)
+                                    {
+                                        <button type="button" class="btn btn-outline-danger btn-delete"
+                                                data-id="@item.Id" title="Xóa">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary" disabled title="Đang xuất bản">
+                                            <i class="fas fa-lock"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.Image))
+                                {
+                                    <img src="@item.Image" alt="@item.Title" class="rounded" style="width:40px;height:40px;object-fit:cover;" />
+                                }
+                                else
+                                {
+                                    <div class="rounded bg-light d-flex align-items-center justify-content-center" style="width:40px;height:40px">
+                                        <i class="fas fa-image text-muted"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="fw-bold text-decoration-none text-dark d-block mb-1" style="line-height:1.2">
+                                    @item.Title
+                                </a>
+                                @if (!string.IsNullOrEmpty(item.Description))
+                                {
+                                    <div class="small text-muted text-truncate" style="max-width:300px;">@item.Description</div>
+                                }
+                            </td>
+                            <td>
+                                @if (item.StatusId == 3)
+                                {
+                                    <span class="badge bg-success">Đã xuất bản</span>
+                                }
+                                else if (item.StatusId == 2)
+                                {
+                                    <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Bản nháp</span>
+                                }
+                            </td>
+                            <td>
+                                @if(item.PublishedDate.HasValue) {
+                                    <span class="d-block">@item.PublishedDate.Value.ToString("dd/MM/yyyy")</span>
+                                    <small class="text-muted">@item.PublishedDate.Value.ToString("HH:mm")</small>
+                                }
+                            </td>
+                            <td class="text-center">@item.Viewed</td>
+                            <td>
+                                @if (item.IsHot == true) { <span class="badge bg-danger me-1">Hot</span> }
+                                @if (item.IsNew == true) { <span class="badge bg-primary">New</span> }
+                            </td>
+                            <td class="d-none d-md-table-cell text-muted small">@item.Creator</td>
+                            <td class="d-none d-md-table-cell">
+                                @if(item.Created.HasValue) {
+                                    <span class="d-block small">@item.Created.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

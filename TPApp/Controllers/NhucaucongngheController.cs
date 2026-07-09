@@ -326,11 +326,11 @@ namespace TPApp.Controllers.FrontEnd
                     Contents = q.Contents,
                     Author = q.Author,
                     QueryString = q.QueryString,
-                    MenuId = (int)q.MenuId,
+                    MenuId = q.MenuId ?? 0,
                     Viewed = q.Viewed,
                     Like = q.Like,
                     PublishedDate = q.PublishedDate,
-                    TypeId = (int)q.TypeId
+                    TypeId = q.TypeId ?? 0
                 })
                 .FirstOrDefault();
 
@@ -375,7 +375,7 @@ namespace TPApp.Controllers.FrontEnd
                     q.StatusId == 3 &&
                     (
                         q.MenuId == p.MenuId ||
-                        System.Linq.Enumerable.Contains(subMenuIds, (int)q.MenuId)
+                        System.Linq.Enumerable.Contains(subMenuIds, (long)(q.MenuId ?? 0))
                     ) &&
                     q.LanguageId == lang
                 )
@@ -386,7 +386,7 @@ namespace TPApp.Controllers.FrontEnd
                     Id = (int)q.Id,
                     Title = q.Title,
                     QueryString = q.QueryString,
-                    MenuId = (int)q.MenuId,
+                    MenuId = q.MenuId ?? 0,
                     PublishedDate = q.PublishedDate
                 })
                 .ToList();

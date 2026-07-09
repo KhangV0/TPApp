@@ -4,16 +4,19 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using TPApp.Data;
 using TPApp.Entities;
+using TPApp.Filters;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using Microsoft.Extensions.Configuration;
+using TPApp.Helpers;
 
 namespace TPApp.Areas.Cms.Controllers
 {
     [Area("Cms")]
     [Authorize(Policy = "CmsAccess")]
+    [TypeFilter(typeof(ClearHomeCacheFilter))]
     public class YeuCauCongNgheAdminController : Controller
     {
         private readonly AppDbContext _context;
@@ -129,7 +132,8 @@ namespace TPApp.Areas.Cms.Controllers
                 PublishedDate = DateTime.Now,
                 LanguageId = 1,
                 SiteId = GetSiteId(),
-                StatusId = 3 // Mặc định xuất bản
+                StatusId = 3, // Mặc định xuất bản
+                Domain = "techport.vn"
             };
             return View(model);
         }
@@ -137,6 +141,7 @@ namespace TPApp.Areas.Cms.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ContentsYeuCau model)
         {
+            ModelState.Remove("Domain");
             if (ModelState.IsValid)
             {
                 model.Created = DateTime.Now;
@@ -144,6 +149,10 @@ namespace TPApp.Areas.Cms.Controllers
                 model.LanguageId = 1;
                 model.SiteId = GetSiteId();
                 if (string.IsNullOrEmpty(model.Domain)) model.Domain = "techport.vn";
+
+                // Tự động tạo QueryString từ Title nếu chưa có
+                if (string.IsNullOrWhiteSpace(model.QueryString))
+                    model.QueryString = SlugHelper.Slugify(model.Title);
 
                 _context.ContentsYeuCaus.Add(model);
                 await _context.SaveChangesAsync();
@@ -169,13 +178,17 @@ namespace TPApp.Areas.Cms.Controllers
         {
             if (id != model.Id) return NotFound();
 
+            ModelState.Remove("Domain");
             if (ModelState.IsValid)
             {
                 var entity = await _context.ContentsYeuCaus.FindAsync(id);
                 if (entity == null) return NotFound();
 
                 entity.Title = model.Title;
-                entity.QueryString = model.QueryString;
+                // Tự động tạo QueryString từ Title nếu chưa có
+                entity.QueryString = string.IsNullOrWhiteSpace(model.QueryString)
+                    ? SlugHelper.Slugify(model.Title)
+                    : model.QueryString;
                 entity.Description = model.Description;
                 entity.Contents = model.Contents;
                 entity.Image = model.Image;
@@ -221,6 +234,53 @@ namespace TPApp.Areas.Cms.Controllers
 
             var statusStr = entity.StatusId == 3 ? "Kích hoạt" : "Hủy kích hoạt";
             return Json(new { success = true, message = $"Đã {statusStr.ToLower()} nội dung #{id}", activated = entity.StatusId == 3 });
+        }
+
+        // ── QUICK CONFIG ──
+        [HttpGet]
+        public async Task<IActionResult> QuickConfig(long id)
+        {
+            var entity = await _context.ContentsYeuCaus.FindAsync(id);
+            if (entity == null)
+                return NotFound("Không tìm thấy bản ghi.");
+
+            ViewBag.Statuses = new SelectList(
+                await _context.Statuses.AsNoTracking()
+                    .OrderBy(s => s.StatusId)
+                    .ToListAsync(),
+                "StatusId", "Title", entity.StatusId);
+
+            return PartialView("_QuickConfigPartial", entity);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuickConfig(long id, int? statusId, bool isHot, bool isNew)
+        {
+            var entity = await _context.ContentsYeuCaus.FindAsync(id);
+            if (entity == null)
+                return Json(new { success = false, message = "Không tìm thấy bản ghi." });
+
+            if (statusId.HasValue)
+            {
+                var statusExists = await _context.Statuses.AsNoTracking().AnyAsync(s => s.StatusId == statusId.Value);
+                if (!statusExists) return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+            }
+
+            if (statusId == 3)
+            {
+                if (string.IsNullOrWhiteSpace(entity.Title)) return Json(new { success = false, message = "Không thể xuất bản: bài viết chưa có tiêu đề." });
+                if (!entity.MenuId.HasValue) return Json(new { success = false, message = "Không thể xuất bản: bài viết chưa có danh mục." });
+            }
+
+            entity.StatusId = statusId;
+            entity.IsHot = isHot;
+            entity.IsNew = isNew;
+            entity.Modified = DateTime.Now;
+            entity.Modifier = User.Identity?.Name;
+
+            await _context.SaveChangesAsync();
+            return Json(new { success = true, message = "Đã cập nhật cấu hình." });
         }
     }
 }

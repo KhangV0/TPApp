@@ -9,11 +9,13 @@ using TPApp.Data;
 using TPApp.Entities;
 using TPApp.Helpers;
 using TPApp.Services;
+using TPApp.Filters;
 
 namespace TPApp.Areas.Cms.Controllers
 {
     [Area("Cms")]
     [Authorize(Policy = "CmsAccess")]
+    [TypeFilter(typeof(ClearHomeCacheFilter))]
     public class PostsController : Controller
     {
         private readonly AppDbContext _context;
