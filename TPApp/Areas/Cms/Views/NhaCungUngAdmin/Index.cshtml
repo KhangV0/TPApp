@@ -266,7 +266,8 @@ $(function(){
     $(document).on('click', '.sortable', function() {
         var col = $(this).data('sort');
         if (currentSortBy === col) currentSortDir = (currentSortDir === 'asc') ? 'desc' : 'asc';
-        else { currentSortBy = col; currentSortDir = 'asc'; }
+        // Cột Thứ tự mở đầu bằng desc để khớp thứ tự ngoài trang public (số lớn trước)
+        else { currentSortBy = col; currentSortDir = (col === 'sortid') ? 'desc' : 'asc'; }
         loadList(1);
     });
 

@@ -66,7 +66,11 @@ namespace TPApp.Controllers
                     x.DichVu != null && x.DichVu.Contains(cateStr));
             }
 
-            var orderedQuery = baseQuery.OrderByDescending(x => x.Created);
+            // Thứ tự hiển thị: SortId lớn trước, SortId trống xếp cuối, sau đó mới tới ngày tạo.
+            var orderedQuery = baseQuery
+                .OrderBy(x => x.SortId == null)
+                .ThenByDescending(x => x.SortId)
+                .ThenByDescending(x => x.Created);
 
             // ── Single-pass Count + Page ──────────────────────────────────
             int totalCount = orderedQuery.Count();

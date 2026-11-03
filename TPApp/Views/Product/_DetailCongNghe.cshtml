@@ -576,28 +576,40 @@
             <div class="hscn-item-title">Hình thức chuyển giao</div>
             <div class="ps-3">
                 @{
-                    var tm = (p.TransferMethod ?? "").ToLower();
-                    bool isLicense  = tm.Contains("li-xăng") || tm.Contains("li_xang") || tm.Contains("quyền sử dụng") || tm.Contains("license");
-                    bool isOwn      = tm.Contains("nhượng") || tm.Contains("chuyển nhượng");
-                    bool isCapital  = tm.Contains("góp vốn");
-                    bool isTurnkey  = tm.Contains("chìa khóa") || tm.Contains("turnkey");
+                    // Phải khớp với danh sách tùy chọn trong form tạo/sửa công nghệ
+                    var transferOptions = new[] {
+                        "Chuyển nhượng quyền sở hữu",
+                        "Chuyển giao quyền sử dụng (Li-xăng)",
+                        "Góp vốn bằng công nghệ",
+                        "Chìa khóa trao tay",
+                        "Hợp tác sản xuất & đại lý phân phối",
+                        "Khác"
+                    };
+                    var selectedTransfer = (p.TransferMethod ?? "")
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(s => s.Trim().Normalize())
+                        .ToList();
+                    // Giá trị cũ (nhập tự do) không nằm trong danh sách → hiển thị ở mục "Khác"
+                    var legacyTransfer = selectedTransfer.Where(s => !transferOptions.Contains(s)).ToList();
                 }
-                <div class="hscn-check-row">@chk(isLicense)  Chuyển giao quyền sử dụng (Li-xăng)</div>
-                <div class="hscn-check-row">@chk(isOwn)      Chuyển nhượng quyền sở hữu</div>
-                <div class="hscn-check-row">@chk(isCapital)  Góp vốn bằng công nghệ</div>
-                <div class="hscn-check-row">@chk(isTurnkey)  Chìa khóa trao tay</div>
-                <div class="hscn-check-row">
-                    @chk(!isLicense && !isOwn && !isCapital && !isTurnkey && (!string.IsNullOrEmpty(p.TransferMethod) || !string.IsNullOrEmpty(p.TransferMethodKhac)))
-                    Khác:
-                    @if (!string.IsNullOrEmpty(p.TransferMethodKhac))
+                @foreach (var opt in transferOptions)
+                {
+                    bool isSelected = selectedTransfer.Contains(opt);
+                    string? khacText = null;
+                    if (opt == "Khác")
                     {
-                        <span>@p.TransferMethodKhac</span>
+                        isSelected = isSelected || legacyTransfer.Any() || !string.IsNullOrEmpty(p.TransferMethodKhac);
+                        khacText = !string.IsNullOrEmpty(p.TransferMethodKhac)
+                            ? p.TransferMethodKhac
+                            : (legacyTransfer.Any() ? string.Join(", ", legacyTransfer) : null);
                     }
-                    else if (!string.IsNullOrEmpty(p.TransferMethod))
-                    {
-                        <span>@p.TransferMethod</span>
-                    }
-                </div>
+                    <div class="hscn-check-row">@chk(isSelected) @opt
+                        @if (!string.IsNullOrEmpty(khacText))
+                        {
+                            <span>: @khacText</span>
+                        }
+                    </div>
+                }
             </div>
         </div>
 

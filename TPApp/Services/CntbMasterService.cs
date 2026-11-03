@@ -57,7 +57,9 @@ namespace TPApp.Services
         public Task<List<LookupDto>> GetNhaCungUngAsync()
             => GetOrCreateAsync("cntb_nhacungung", () =>
                 _context.NhaCungUngs.AsNoTracking()
-                    .OrderBy(n => n.FullName)
+                    .OrderBy(n => n.SortId == null)
+                    .ThenByDescending(n => n.SortId)
+                    .ThenBy(n => n.FullName)
                     .Select(n => new LookupDto { Id = n.CungUngId, Title = n.FullName ?? "" })
                     .ToListAsync());
 

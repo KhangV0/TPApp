@@ -256,6 +256,13 @@
                         <label for="chkIsActivated" class="form-check-label small">Đang hoạt động</label>
                     </div>
                 </div>
+
+                <div class="mb-3">
+                    <label asp-for="SortId" class="form-label fw-semibold small">Thứ tự hiển thị</label>
+                    <input asp-for="SortId" type="number" class="form-control form-control-sm"
+                           placeholder="Để trống = xếp cuối" />
+                    <div class="form-text small">Số lớn hiển thị trước.</div>
+                </div>
             </div>
         </div>
         <input type="hidden" asp-for="LanguageId" />

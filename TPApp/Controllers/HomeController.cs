@@ -220,5 +220,10 @@ namespace TPApp.Controllers
         {
             return View();
         }
+
+        public IActionResult PersonalizedTechnologyLandscape()
+        {
+            return View();
+        }
     }
 }

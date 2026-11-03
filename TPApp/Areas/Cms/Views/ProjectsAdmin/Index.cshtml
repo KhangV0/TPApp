@@ -40,6 +40,11 @@
             <i class="fas fa-project-diagram me-1"></i> Danh sách dự án
             <span class="badge bg-info ms-1" id="badgeTotal">@ViewBag.TotalCount</span>
         </h3>
+        <div class="card-tools ms-auto">
+            <a href="@Url.Action("MissingFiles", "ProjectsAdmin", new { area = "Cms" })" class="btn btn-outline-danger btn-sm">
+                <i class="fas fa-triangle-exclamation me-1"></i> Dự án thiếu file hợp đồng
+            </a>
+        </div>
     </div>
 
     <!-- AJAX content area -->

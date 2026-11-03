@@ -257,7 +257,7 @@
 
                     @{
                         var configCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
-                        bool isConfigOpen = configCtrl == "SystemParametersAdmin" || configCtrl == "LogsAdmin" || configCtrl == "SysFunctionAdmin" || configCtrl == "SysPermissionAdmin" || configCtrl == "CmsRoleAdmin" || configCtrl == "RootSiteAdmin";
+                        bool isConfigOpen = configCtrl == "SystemParametersAdmin" || configCtrl == "LogsAdmin" || configCtrl == "SysFunctionAdmin" || configCtrl == "SysPermissionAdmin" || configCtrl == "CmsRoleAdmin" || configCtrl == "RootSiteAdmin" || configCtrl == "ApiClientAdmin";
                     }
                     <li class="nav-item @(isConfigOpen ? "menu-open" : "")">
                         <a href="#" class="nav-link @(isConfigOpen ? "active" : "")">
@@ -310,6 +310,13 @@
                                     <p>Nhật ký hệ thống</p>
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Index"
+                                   class="nav-link @(configCtrl == "ApiClientAdmin" ? "active" : "")">
+                                    <i class="nav-icon fas fa-plug"></i>
+                                    <p>Kết nối API (bên thứ 3)</p>
+                                </a>
+                            </li>
                         </ul>
                     </li>
 
@@ -318,11 +325,11 @@
         </div>
 
 
-        <!-- Sidebar Bottom: Notification + User -->
+        <!-- Sidebar Bottom: Reindex + User -->
         <div class="sidebar-bottom">
-            <div class="sidebar-notify" title="Thông báo">
-                <i class="bi bi-bell"></i>
-                <span class="badge bg-danger">3</span>
+            <div class="sidebar-notify" id="btnReindexSearch" role="button" title="Cập nhật chỉ mục tìm kiếm"
+                 style="background:rgba(16,185,129,.22);">
+                <i class="fas fa-search" style="color:#34d399;"></i>
             </div>
             <div class="sidebar-user">
                 <div class="avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")</div>
@@ -383,6 +390,53 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <!-- Select2 -->
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+    @@keyframes cmsReindexSpin { to { transform: rotate(360deg); } }
+    #btnReindexSearch.spinning i { animation: cmsReindexSpin .8s linear infinite; }
+    #btnReindexSearch { cursor: pointer; }
+</style>
+
+<script>
+    // Cập nhật chỉ mục tìm kiếm — gọi dbo.uspReIndexSearchContents (site 1 ngôn ngữ, không chọn language)
+    (function () {
+        var btn = document.getElementById('btnReindexSearch');
+        if (!btn) return;
+
+        function run() {
+            if (btn.dataset.busy === '1') return;
+            var token = (document.querySelector('input[name="__RequestVerificationToken"]') || {}).value || '';
+            btn.dataset.busy = '1';
+            btn.classList.add('spinning');
+            fetch('/cms/SearchIndex/Reindex', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                body: '__RequestVerificationToken=' + encodeURIComponent(token)
+            })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+            .then(function (d) {
+                if (window.toastr) { d.success ? toastr.success(d.message) : toastr.error(d.message || 'Không cập nhật được chỉ mục.'); }
+            })
+            .catch(function () { if (window.toastr) toastr.error('Không cập nhật được chỉ mục tìm kiếm.'); })
+            .finally(function () { btn.dataset.busy = '0'; btn.classList.remove('spinning'); });
+        }
+
+        btn.addEventListener('click', function () {
+            if (btn.dataset.busy === '1') return;
+            if (!window.Swal) { if (confirm('Dựng lại toàn bộ chỉ mục tìm kiếm?')) run(); return; }
+            Swal.fire({
+                title: 'Cập nhật chỉ mục tìm kiếm?',
+                text: 'Thao tác xóa và dựng lại toàn bộ bảng SearchIndexContents, có thể mất vài chục giây.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="fas fa-sync-alt"></i> Cập nhật',
+                cancelButtonText: 'Hủy'
+            }).then(function (result) { if (result.isConfirmed) run(); });
+        });
+    })();
+</script>
 
 @RenderSection("Scripts", required: false)
 </body>

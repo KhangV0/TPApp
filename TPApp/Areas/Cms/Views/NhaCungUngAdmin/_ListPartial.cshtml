@@ -14,6 +14,9 @@
             <thead class="table-light">
                 <tr>
                     <th style="width:35px"><input type="checkbox" id="chkAll" class="form-check-input" /></th>
+                    <th class="sortable" data-sort="sortid" style="cursor:pointer;width:90px" title="Thứ tự hiển thị: số lớn lên trước">
+                        Thứ tự <i class="fas fa-sort text-muted ms-1"></i>
+                    </th>
                     <th style="width:120px">Thao tác</th>
                     <th style="width:60px">Ảnh</th>
                     <th class="sortable" data-sort="fullname" style="cursor:pointer">
@@ -37,7 +40,7 @@
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="10" class="text-center py-5 text-muted">
+                        <td colspan="11" class="text-center py-5 text-muted">
                             <i class="fas fa-inbox fa-3x mb-3 d-block opacity-25"></i>
                             Không có dữ liệu. Hãy thêm nhà cung ứng mới!
                         </td>
@@ -52,6 +55,9 @@
                         <tr>
                             <td class="text-center">
                                 <input type="checkbox" class="form-check-input chkRow" value="@item.CungUngId" @(canDelete ? "" : "disabled") />
+                            </td>
+                            <td class="text-center small fw-semibold">
+                                @(item.SortId?.ToString() ?? "—")
                             </td>
                             <td>
                                 <div class="btn-group btn-group-sm">

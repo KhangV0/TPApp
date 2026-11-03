@@ -1,0 +1,324 @@
+@model List<TPApp.Areas.Cms.Controllers.ApiClientAdminController.ApiClientRow>
+@using TPApp.Services.OpenApi
+@{
+    ViewData["Title"] = "Kết nối API (bên thứ 3)";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+    var now = DateTime.Now;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="callout callout-info">
+            <h5 class="mb-1"><i class="fas fa-plug"></i> Open Data API</h5>
+            <p class="mb-1">
+                Cấp tài khoản cho hệ thống bên thứ 3 (Sở KH&amp;CN, sàn giao dịch công nghệ khác) lấy dữ liệu
+                công nghệ, thiết bị, nhà cung ứng, chuyên gia đã duyệt. Thông tin liên hệ cá nhân không được chia sẻ.
+            </p>
+            <small>
+                Địa chỉ API: <code>@ViewBag.ApiBaseUrl</code> &middot;
+                Tài liệu: <a href="@ViewBag.DocsUrl" target="_blank">@ViewBag.DocsUrl</a>
+            </small>
+        </div>
+
+        <div class="card card-outline card-primary">
+            <div class="card-header">
+                <h3 class="card-title">Tài khoản API</h3>
+                <div class="card-tools">
+                    <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Logs" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-history"></i> Nhật ký gọi API
+                    </a>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnAddNew">
+                        <i class="fas fa-plus"></i> Cấp tài khoản mới
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="get" class="mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto">
+                            <input type="text" class="form-control form-control-sm" name="keyword" value="@ViewBag.Keyword" placeholder="Tìm tên đơn vị, tên đăng nhập...">
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-secondary"><i class="fas fa-search"></i> Tìm kiếm</button>
+                            <a href="@Url.Action("Index", "ApiClientAdmin", new { area = "Cms" })" class="btn btn-sm btn-outline-secondary"><i class="fas fa-sync"></i> Bỏ lọc</a>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="50" class="text-center text-uppercase small fw-bold">STT</th>
+                                <th class="text-uppercase small fw-bold">Đơn vị</th>
+                                <th class="text-uppercase small fw-bold">Tên đăng nhập</th>
+                                <th class="text-uppercase small fw-bold">Quyền dữ liệu</th>
+                                <th width="110" class="text-center text-uppercase small fw-bold">Giới hạn/phút</th>
+                                <th width="110" class="text-center text-uppercase small fw-bold">Hết hạn</th>
+                                <th width="120" class="text-center text-uppercase small fw-bold">Request 7 ngày</th>
+                                <th width="130" class="text-center text-uppercase small fw-bold">Dùng gần nhất</th>
+                                <th width="120" class="text-center text-uppercase small fw-bold">Trạng thái</th>
+                                <th width="130" class="text-center text-uppercase small fw-bold">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Any())
+                            {
+                                <tr><td colspan="10" class="text-center">Chưa có tài khoản API nào.</td></tr>
+                            }
+                            @{ int stt = 1; }
+                            @foreach (var row in Model)
+                            {
+                                var c = row.Client;
+                                var expired = c.ExpiresAt.HasValue && c.ExpiresAt <= now;
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td>
+                                        <strong>@c.Name</strong>
+                                        @if (!string.IsNullOrEmpty(c.Note)) { <div class="small text-muted">@c.Note</div> }
+                                        @if (!string.IsNullOrEmpty(c.AllowedIps)) { <div class="small"><i class="fas fa-shield-alt text-success"></i> IP: @c.AllowedIps</div> }
+                                    </td>
+                                    <td><code>@c.ClientId</code></td>
+                                    <td>
+                                        @foreach (var s in OpenApiConstants.SplitList(c.Scopes))
+                                        {
+                                            <span class="badge bg-info text-dark">@(OpenApiConstants.Scopes.Labels.TryGetValue(s, out var label) ? label : s)</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">@c.RateLimitPerMinute</td>
+                                    <td class="text-center">@(c.ExpiresAt?.ToString("dd/MM/yyyy") ?? "Không")</td>
+                                    <td class="text-center">
+                                        <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Logs" asp-route-clientId="@c.Id">@row.Requests7d.ToString("N0")</a>
+                                        @if (row.Errors7d > 0) { <div class="small text-danger">@row.Errors7d.ToString("N0") lỗi</div> }
+                                    </td>
+                                    <td class="text-center small">@(c.LastUsedAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                    <td class="text-center">
+                                        @if (!c.IsActive)
+                                        {
+                                            <span class="badge bg-danger">Đã khóa</span>
+                                        }
+                                        else if (expired)
+                                        {
+                                            <span class="badge bg-warning text-dark">Hết hạn</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Đang hoạt động</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="#" class="btn btn-outline-primary btn-sm btn-edit" data-id="@c.Id" title="Sửa">
+                                                <i class="fas fa-pen-to-square"></i>
+                                            </a>
+                                            <a href="#" class="btn btn-outline-warning btn-sm btn-rotate" data-id="@c.Id" data-name="@c.Name" title="Cấp lại mật khẩu">
+                                                <i class="fas fa-key"></i>
+                                            </a>
+                                            <a href="#" class="btn @(c.IsActive ? "btn-outline-danger" : "btn-outline-success") btn-sm btn-toggle-active"
+                                               data-id="@c.Id" data-active="@(c.IsActive ? "true" : "false")"
+                                               title="@(c.IsActive ? "Khóa" : "Mở khóa")">
+                                                <i class="fas @(c.IsActive ? "fa-ban" : "fa-check")"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm / Sửa -->
+<div class="modal fade" id="modalSave" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="frmSave">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="Id" name="Id" value="0" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Cấp tài khoản API mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tên đơn vị <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="Name" name="Name" required maxlength="200" placeholder="VD: Sở KH&CN tỉnh Lâm Đồng" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nhóm dữ liệu được phép lấy <span class="text-danger">*</span></label>
+                        <div>
+                            @foreach (var s in OpenApiConstants.Scopes.All)
+                            {
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input chk-scope" type="checkbox" name="Scopes" value="@s" id="scope_@s" checked>
+                                    <label class="form-check-label" for="scope_@s">@OpenApiConstants.Scopes.Labels[s]</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Giới hạn request / phút</label>
+                            <input type="number" class="form-control" id="RateLimitPerMinute" name="RateLimitPerMinute" min="1" max="10000" value="60" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Ngày hết hạn</label>
+                            <input type="date" class="form-control" id="ExpiresAt" name="ExpiresAt" />
+                            <small class="text-muted">Bỏ trống = không hết hạn.</small>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">IP được phép gọi</label>
+                        <input type="text" class="form-control" id="AllowedIps" name="AllowedIps" maxlength="1000" placeholder="VD: 113.161.1.10; 14.225.2.20" />
+                        <small class="text-muted">Ngăn cách bằng dấu chấm phẩy. Bỏ trống = cho phép mọi IP (khuyến nghị nên giới hạn).</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú</label>
+                        <textarea class="form-control" id="Note" name="Note" rows="2" maxlength="1000" placeholder="Căn cứ thỏa thuận, đầu mối liên hệ kỹ thuật..."></textarea>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="IsActive" name="IsActive" value="true" checked>
+                        <label class="form-check-label" for="IsActive">Đang hoạt động</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Lưu lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function antiForgery() {
+            return $('input[name="__RequestVerificationToken"]').val();
+        }
+
+        // Hiển thị client_id / secret đúng 1 lần
+        function showSecret(res) {
+            var html =
+                '<p class="text-start mb-2">Mật khẩu chỉ hiển thị <b>một lần duy nhất</b>. Hãy lưu lại và gửi cho đơn vị qua kênh bảo mật.</p>' +
+                '<div class="text-start mb-2"><label class="form-label small mb-0">Tên đăng nhập (client_id)</label>' +
+                '<div class="input-group input-group-sm"><input class="form-control font-monospace" readonly id="sw_cid" value="' + res.clientId + '">' +
+                '<button class="btn btn-outline-secondary btn-copy" type="button" data-target="sw_cid"><i class="fas fa-copy"></i></button></div></div>' +
+                '<div class="text-start"><label class="form-label small mb-0">Mật khẩu (client_secret)</label>' +
+                '<div class="input-group input-group-sm"><input class="form-control font-monospace" readonly id="sw_sec" value="' + res.clientSecret + '">' +
+                '<button class="btn btn-outline-secondary btn-copy" type="button" data-target="sw_sec"><i class="fas fa-copy"></i></button></div></div>';
+            return Swal.fire({
+                title: res.message,
+                html: html,
+                icon: 'success',
+                width: 640,
+                allowOutsideClick: false,
+                confirmButtonText: 'Tôi đã lưu mật khẩu'
+            });
+        }
+
+        $(document).on('click', '.btn-copy', function () {
+            var input = document.getElementById($(this).data('target'));
+            input.select();
+            navigator.clipboard.writeText(input.value).then(function () { toastr.success('Đã copy'); });
+        });
+
+        $(document).ready(function () {
+            var modalEl = document.getElementById('modalSave');
+
+            $('#btnAddNew').click(function () {
+                $('#frmSave')[0].reset();
+                $('#Id').val(0);
+                $('.chk-scope').prop('checked', true);
+                $('#IsActive').prop('checked', true);
+                $('#modalTitle').text('Cấp tài khoản API mới');
+                new bootstrap.Modal(modalEl).show();
+            });
+
+            $(document).on('click', '.btn-edit', function (e) {
+                e.preventDefault();
+                var id = $(this).data('id');
+                $.get('@Url.Action("Get", "ApiClientAdmin", new { area = "Cms" })', { id: id }, function (c) {
+                    $('#frmSave')[0].reset();
+                    $('#Id').val(c.id);
+                    $('#Name').val(c.name);
+                    $('.chk-scope').each(function () { $(this).prop('checked', c.scopes.indexOf(this.value) >= 0); });
+                    $('#RateLimitPerMinute').val(c.rateLimitPerMinute);
+                    $('#ExpiresAt').val(c.expiresAt || '');
+                    $('#AllowedIps').val(c.allowedIps || '');
+                    $('#Note').val(c.note || '');
+                    $('#IsActive').prop('checked', c.isActive);
+                    $('#modalTitle').text('Sửa tài khoản API: ' + c.clientId);
+                    new bootstrap.Modal(modalEl).show();
+                });
+            });
+
+            $('#frmSave').submit(function (e) {
+                e.preventDefault();
+                $.post('@Url.Action("Save", "ApiClientAdmin", new { area = "Cms" })', $(this).serialize(), function (res) {
+                    if (!res.success) { toastr.error(res.message); return; }
+                    bootstrap.Modal.getInstance(modalEl).hide();
+                    if (res.clientSecret) {
+                        showSecret(res).then(function () { location.reload(); });
+                    } else {
+                        toastr.success(res.message);
+                        setTimeout(function () { location.reload(); }, 600);
+                    }
+                }).fail(function () { toastr.error('Lỗi kết nối máy chủ!'); });
+            });
+
+            $(document).on('click', '.btn-rotate', function (e) {
+                e.preventDefault();
+                var id = $(this).data('id');
+                Swal.fire({
+                    title: 'Cấp lại mật khẩu?',
+                    text: 'Mật khẩu hiện tại của "' + $(this).data('name') + '" sẽ hết hiệu lực ngay. Đơn vị phải cập nhật mật khẩu mới.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Đồng ý',
+                    cancelButtonText: 'Hủy'
+                }).then(function (result) {
+                    if (!result.isConfirmed) return;
+                    $.post('@Url.Action("RotateSecret", "ApiClientAdmin", new { area = "Cms" })',
+                        { id: id, __RequestVerificationToken: antiForgery() },
+                        function (res) {
+                            if (res.success) showSecret(res);
+                            else toastr.error(res.message);
+                        });
+                });
+            });
+
+            $(document).on('click', '.btn-toggle-active', function (e) {
+                e.preventDefault();
+                var id = $(this).data('id');
+                var active = $(this).data('active') === true || $(this).data('active') === 'true';
+                Swal.fire({
+                    title: active ? 'Khóa tài khoản API?' : 'Mở khóa tài khoản API?',
+                    text: active ? 'Đơn vị sẽ không gọi được API nữa (hiệu lực trong khoảng 1 phút).' : '',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Đồng ý',
+                    cancelButtonText: 'Hủy'
+                }).then(function (result) {
+                    if (!result.isConfirmed) return;
+                    $.post('@Url.Action("ToggleActive", "ApiClientAdmin", new { area = "Cms" })',
+                        { id: id, __RequestVerificationToken: antiForgery() },
+                        function (res) {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                setTimeout(function () { location.reload(); }, 600);
+                            } else {
+                                toastr.error(res.message);
+                            }
+                        });
+                });
+            });
+        });
+    </script>
+}

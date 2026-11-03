@@ -173,6 +173,11 @@ namespace TPApp.Controllers
 
                 _context.NhaCungUngs.Add(entity);
                 await _context.SaveChangesAsync();
+
+                // Mặc định thứ tự hiển thị = CungUngId.
+                entity.SortId = entity.CungUngId;
+                await _context.SaveChangesAsync();
+
                 TempData["DangKySuccess"] = "Đăng ký thành công! Hồ sơ đang chờ Ban quản trị xét duyệt.";
             }
 

@@ -78,6 +78,9 @@ namespace TPApp.Entities
 
         public int? Viewed { get; set; }
 
+        /// <summary>Thứ tự hiển thị thủ công: số lớn trước, NULL xếp cuối.</summary>
+        public int? SortId { get; set; }
+
         [MaxLength(4000)]
         public string? Keywords { get; set; }
 

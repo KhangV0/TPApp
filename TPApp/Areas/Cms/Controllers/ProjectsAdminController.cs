@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TPApp.Data;
 using TPApp.Entities;
+using TPApp.Interfaces;
 using TPApp.Services;
 
 namespace TPApp.Areas.Cms.Controllers
@@ -15,16 +16,22 @@ namespace TPApp.Areas.Cms.Controllers
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly INotificationQueueService _notificationService;
+        private readonly IWebHostEnvironment _env;
+        private readonly IHashService _hash;
         private const int LogFunctionId = 20; // Projects
 
         public ProjectsAdminController(
             AppDbContext context,
             IConfiguration configuration,
-            INotificationQueueService notificationService)
+            INotificationQueueService notificationService,
+            IWebHostEnvironment env,
+            IHashService hash)
         {
             _context = context;
             _configuration = configuration;
             _notificationService = notificationService;
+            _env = env;
+            _hash = hash;
         }
 
         private int GetSiteId() =>
@@ -304,6 +311,119 @@ namespace TPApp.Areas.Cms.Controllers
             return Json(new { success = true, message = $"Đã thêm nhà tư vấn '{userName}' vào dự án." });
         }
 
+        // ─── MISSING CONTRACT FILES ───
+        [HttpGet]
+        public async Task<IActionResult> MissingFiles()
+        {
+            // Chỉ xét hợp đồng ĐANG ACTIVE — đây là bản duy nhất frontend
+            // (Contract/Index, Step 6/7) thực sự hiển thị link để xem/tải.
+            // Các phiên bản cũ (đã bị archive khi upload bản mới) không có
+            // link tải ở đâu trên giao diện nên không cần quan tâm ở đây.
+            var contracts = await _context.ProjectContracts.AsNoTracking()
+                .Where(c => c.IsActive
+                         && ((c.OriginalFilePath != null && c.OriginalFilePath != "")
+                          || (c.SignedFilePath != null && c.SignedFilePath != "")))
+                .ToListAsync();
+
+            var projectIds = contracts.Select(c => c.ProjectId).Distinct().ToList();
+            var projects = await _context.Projects.AsNoTracking()
+                .Where(p => projectIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, p => p);
+
+            var items = new List<MissingContractFileItem>();
+            foreach (var c in contracts)
+            {
+                projects.TryGetValue(c.ProjectId, out var proj);
+                var projectCode = proj?.ProjectCode ?? $"#{c.ProjectId}";
+                var projectName = proj?.ProjectName ?? "(Dự án không còn tồn tại)";
+
+                if (!string.IsNullOrEmpty(c.OriginalFilePath) && !System.IO.File.Exists(c.OriginalFilePath))
+                {
+                    items.Add(new MissingContractFileItem
+                    {
+                        ContractId = c.Id,
+                        ProjectId = c.ProjectId,
+                        ProjectCode = projectCode,
+                        ProjectName = projectName,
+                        VersionNumber = c.VersionNumber,
+                        Type = "original",
+                        TypeLabel = "File gốc",
+                        FileName = c.OriginalFileName,
+                        FilePath = c.OriginalFilePath
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(c.SignedFilePath) && !System.IO.File.Exists(c.SignedFilePath))
+                {
+                    items.Add(new MissingContractFileItem
+                    {
+                        ContractId = c.Id,
+                        ProjectId = c.ProjectId,
+                        ProjectCode = projectCode,
+                        ProjectName = projectName,
+                        VersionNumber = c.VersionNumber,
+                        Type = "signed",
+                        TypeLabel = "File đã ký",
+                        FileName = c.SignedFileName,
+                        FilePath = c.SignedFilePath
+                    });
+                }
+            }
+
+            return View(items
+                .OrderByDescending(i => i.ProjectId)
+                .ToList());
+        }
+
+        // ─── RE-UPLOAD A MISSING CONTRACT FILE ───
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReuploadContractFile(int contractId, string type, IFormFile? file)
+        {
+            if (file == null || file.Length == 0)
+                return Json(new { success = false, message = "Vui lòng chọn file." });
+            if (file.Length > 25 * 1024 * 1024)
+                return Json(new { success = false, message = "File vượt quá 25 MB." });
+
+            var contract = await _context.ProjectContracts.FindAsync(contractId);
+            if (contract == null)
+                return Json(new { success = false, message = "Không tìm thấy hợp đồng." });
+
+            bool isSigned = string.Equals(type, "signed", StringComparison.OrdinalIgnoreCase);
+            var oldPath = isSigned ? contract.SignedFilePath : contract.OriginalFilePath;
+            var oldName = isSigned ? contract.SignedFileName : contract.OriginalFileName;
+            if (string.IsNullOrEmpty(oldPath) || string.IsNullOrEmpty(oldName))
+                return Json(new { success = false, message = "Hợp đồng này chưa có thông tin file để thay thế." });
+
+            // Ghi đè đúng path/tên file đã lưu trong DB — không đổi tên
+            var dir = Path.GetDirectoryName(oldPath)!;
+            Directory.CreateDirectory(dir);
+
+            await using (var fs = System.IO.File.Create(oldPath))
+                await file.CopyToAsync(fs);
+
+            string sha256;
+            await using (var fsRead = System.IO.File.OpenRead(oldPath))
+                sha256 = _hash.ComputeSha256(fsRead);
+
+            if (isSigned)
+                contract.Sha256Signed = sha256;
+            else
+                contract.Sha256Original = sha256;
+            contract.ModifiedDate = DateTime.Now;
+            await _context.SaveChangesAsync();
+
+            var projectCode = await _context.Projects.AsNoTracking()
+                .Where(p => p.Id == contract.ProjectId)
+                .Select(p => p.ProjectCode)
+                .FirstOrDefaultAsync();
+
+            await WriteLog(2, $"Re-upload {(isSigned ? "Signed" : "Original")} contract file (giữ tên '{oldName}') " +
+                $"for Contract Id={contractId}, Project='{projectCode}' (ProjectId={contract.ProjectId})");
+
+            return Json(new { success = true, message = "Đã tải lên file thay thế thành công (giữ nguyên tên file cũ)." });
+        }
+
         // ─── REMOVE CONSULTANT ───
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -344,5 +464,20 @@ namespace TPApp.Areas.Cms.Controllers
     {
         public int Id { get; set; } // ProjectMember.Id
         public string Name { get; set; } = "";
+    }
+
+    public class MissingContractFileItem
+    {
+        public int ContractId { get; set; }
+        public int ProjectId { get; set; }
+        public string ProjectCode { get; set; } = "";
+        public string ProjectName { get; set; } = "";
+        public int VersionNumber { get; set; }
+
+        /// <summary>"original" hoặc "signed" — dùng để gửi lên ReuploadContractFile.</summary>
+        public string Type { get; set; } = "";
+        public string TypeLabel { get; set; } = "";
+        public string? FileName { get; set; }
+        public string? FilePath { get; set; }
     }
 }

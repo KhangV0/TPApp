@@ -27,6 +27,7 @@ namespace TPApp.Areas.Cms.Controllers
         public string? StatusTitle { get; set; }
         public string? CreatedBy { get; set; }
         public DateTime? Created { get; set; }
+        public int? SortId { get; set; }
         public string? PublicUrl { get; set; }
     }
 
@@ -50,6 +51,7 @@ namespace TPApp.Areas.Cms.Controllers
         public bool IsActivated { get; set; }
         public int? StatusId { get; set; }
         public int? Rating { get; set; }
+        public int? SortId { get; set; }
         public int? ParentId { get; set; }
         public int? LanguageId { get; set; }
         public string? Keywords { get; set; }
@@ -147,6 +149,9 @@ namespace TPApp.Areas.Cms.Controllers
             // Sort
             query = sortBy?.ToLower() switch
             {
+                "sortid" => sortDir == "desc"
+                    ? query.OrderByDescending(n => n.SortId == null).ThenByDescending(n => n.SortId).ThenBy(n => n.CungUngId)
+                    : query.OrderBy(n => n.SortId == null).ThenBy(n => n.SortId).ThenBy(n => n.CungUngId),
                 "fullname" => sortDir == "desc" ? query.OrderByDescending(n => n.FullName) : query.OrderBy(n => n.FullName),
                 "phone" => sortDir == "desc" ? query.OrderByDescending(n => n.Phone) : query.OrderBy(n => n.Phone),
                 "email" => sortDir == "desc" ? query.OrderByDescending(n => n.Email) : query.OrderBy(n => n.Email),
@@ -185,7 +190,8 @@ namespace TPApp.Areas.Cms.Controllers
                         OwnerUserName = u != null ? u.UserName : null,
                         StatusId = x.n.StatusId,
                         CreatedBy = x.n.CreatedBy,
-                        Created = x.n.Created
+                        Created = x.n.Created,
+                        SortId = x.n.SortId
                     })
                 .ToListAsync();
 
@@ -274,7 +280,8 @@ namespace TPApp.Areas.Cms.Controllers
                         OwnerUserName = u != null ? u.UserName : null,
                         StatusId = x.n.StatusId,
                         CreatedBy = x.n.CreatedBy,
-                        Created = x.n.Created
+                        Created = x.n.Created,
+                        SortId = x.n.SortId
                     })
                 .ToListAsync();
 
@@ -323,6 +330,13 @@ namespace TPApp.Areas.Cms.Controllers
 
             _context.NhaCungUngs.Add(entity);
             await _context.SaveChangesAsync();
+
+            // Mặc định thứ tự hiển thị = CungUngId (chỉ khi người dùng không tự nhập).
+            if (!entity.SortId.HasValue)
+            {
+                entity.SortId = entity.CungUngId;
+                await _context.SaveChangesAsync();
+            }
 
             await WriteLog(1, $"Create NhaCungUng: {vm.FullName} (ID={entity.CungUngId})");
 
@@ -373,6 +387,7 @@ namespace TPApp.Areas.Cms.Controllers
             entity.IsActivated = vm.IsActivated;
             entity.StatusId = vm.StatusId;
             entity.Rating = vm.Rating;
+            entity.SortId = vm.SortId;
             entity.ParentId = vm.ParentId;
             entity.Keywords = vm.Keywords;
             entity.SiteId = vm.SiteId;
@@ -489,6 +504,7 @@ namespace TPApp.Areas.Cms.Controllers
             ViewBag.ItemName = entity.FullName ?? "(Chưa có tên)";
             ViewBag.StatusId = entity.StatusId;
             ViewBag.IsActivated = entity.IsActivated ?? false;
+            ViewBag.SortId = entity.SortId;
             ViewBag.Statuses = await _context.Statuses.AsNoTracking()
                 .OrderBy(s => s.StatusId)
                 .Select(s => new { s.StatusId, s.Title })
@@ -502,7 +518,7 @@ namespace TPApp.Areas.Cms.Controllers
         // ─────────────────────────────────────────
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> QuickConfig(int id, int? statusId, bool isActivated)
+        public async Task<IActionResult> QuickConfig(int id, int? statusId, bool isActivated, int? sortId)
         {
             var entity = await _context.NhaCungUngs.FindAsync(id);
             if (entity == null)
@@ -518,6 +534,7 @@ namespace TPApp.Areas.Cms.Controllers
 
             entity.StatusId = statusId;
             entity.IsActivated = isActivated;
+            entity.SortId = sortId;
             entity.Modified = DateTime.Now;
             entity.Modifier = User.Identity?.Name;
 
@@ -527,7 +544,7 @@ namespace TPApp.Areas.Cms.Controllers
                 ? await _context.Statuses.AsNoTracking()
                     .Where(s => s.StatusId == statusId.Value).Select(s => s.Title).FirstOrDefaultAsync() ?? ""
                 : "(trống)";
-            await WriteLog(2, $"QuickConfig NhaCungUng #{id}: Status={statusTitle}, IsActivated={isActivated}");
+            await WriteLog(2, $"QuickConfig NhaCungUng #{id}: Status={statusTitle}, IsActivated={isActivated}, SortId={(sortId.HasValue ? sortId.Value.ToString() : "(trống)")}");
 
             return Json(new { success = true, message = "Đã cập nhật cấu hình." });
         }
@@ -583,6 +600,7 @@ namespace TPApp.Areas.Cms.Controllers
             IsActivated = vm.IsActivated,
             StatusId = vm.StatusId,
             Rating = vm.Rating,
+            SortId = vm.SortId,
             ParentId = vm.ParentId,
             LanguageId = vm.LanguageId,
             Keywords = vm.Keywords,
@@ -616,6 +634,7 @@ namespace TPApp.Areas.Cms.Controllers
             IsActivated = e.IsActivated ?? false,
             StatusId = e.StatusId,
             Rating = e.Rating,
+            SortId = e.SortId,
             ParentId = e.ParentId,
             LanguageId = e.LanguageId,
             Keywords = e.Keywords,

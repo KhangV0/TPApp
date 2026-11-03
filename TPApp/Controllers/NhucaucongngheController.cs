@@ -189,7 +189,7 @@ namespace TPApp.Controllers.FrontEnd
                 if (!string.IsNullOrEmpty(honeypot))
                 {
                     _logger.LogWarning("[AntiSpam] Honeypot triggered. IP={IP}", HttpContext.Connection.RemoteIpAddress);
-                    return Redirect(_mainDomain + "page/thanks");
+                    return RedirectToAction(nameof(Thanks));
                 }
 
                 // ── Anti-spam: time-based (form must take >= 3 seconds) ──
@@ -200,7 +200,7 @@ namespace TPApp.Controllers.FrontEnd
                     if (elapsed < 3)
                     {
                         _logger.LogWarning("[AntiSpam] Too fast submission ({Sec}s). IP={IP}", elapsed, HttpContext.Connection.RemoteIpAddress);
-                        return Redirect(_mainDomain + "page/thanks");
+                        return RedirectToAction(nameof(Thanks));
                     }
                 }
 
@@ -281,7 +281,7 @@ namespace TPApp.Controllers.FrontEnd
                     _logger.LogWarning("[AntiSpam] Spam detected, email skipped. PhieuYeuCauId={Id}, IP={IP}", p.PhieuYeuCauId, p.IPAddress);
                 }
 
-                return Redirect(_mainDomain + "page/thanks");
+                return RedirectToAction(nameof(Thanks));
             }
             catch
             {
@@ -290,6 +290,12 @@ namespace TPApp.Controllers.FrontEnd
                 return RedirectToAction(nameof(CateTechNeeds));
             }
         }
+        [HttpGet]
+        public IActionResult Thanks()
+        {
+            return View();
+        }
+
         public IActionResult PortletYeuCauMoi()
         {
             var vm = new PortletYeuCauMoiViewModel();

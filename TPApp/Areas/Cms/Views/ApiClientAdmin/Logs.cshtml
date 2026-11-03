@@ -1,0 +1,105 @@
+@model List<TPApp.Entities.ApiRequestLog>
+@{
+    ViewData["Title"] = "Nhật ký gọi API";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+    var clients = (Dictionary<int, string>)ViewBag.Clients;
+    int? clientId = ViewBag.ClientId;
+    int? status = ViewBag.Status;
+    int page = ViewBag.Page;
+    int totalPages = ViewBag.TotalPages;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card card-outline card-primary">
+            <div class="card-header">
+                <h3 class="card-title">Nhật ký gọi API (@(((int)ViewBag.TotalCount).ToString("N0")) request)</h3>
+                <div class="card-tools">
+                    <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-arrow-left"></i> Tài khoản API
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="get" class="mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto">
+                            <select class="form-select form-select-sm" name="clientId">
+                                <option value="">-- Tất cả tài khoản --</option>
+                                @foreach (var c in clients)
+                                {
+                                    <option value="@c.Key" selected="@(clientId == c.Key)">@c.Value</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <input type="date" class="form-control form-control-sm" name="from" value="@ViewBag.From" />
+                        </div>
+                        <div class="col-auto">
+                            <input type="date" class="form-control form-control-sm" name="to" value="@ViewBag.To" />
+                        </div>
+                        <div class="col-auto">
+                            <select class="form-select form-select-sm" name="status">
+                                <option value="">-- Tất cả kết quả --</option>
+                                <option value="2" selected="@(status == 2)">Thành công</option>
+                                <option value="4" selected="@(status == 4)">Lỗi (4xx/5xx)</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-secondary"><i class="fas fa-search"></i> Lọc</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover align-middle table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="150" class="text-uppercase small fw-bold">Thời gian</th>
+                                <th class="text-uppercase small fw-bold">Tài khoản</th>
+                                <th class="text-uppercase small fw-bold">Request</th>
+                                <th width="80" class="text-center text-uppercase small fw-bold">Kết quả</th>
+                                <th width="90" class="text-end text-uppercase small fw-bold">Thời gian xử lý</th>
+                                <th width="130" class="text-uppercase small fw-bold">IP</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Any())
+                            {
+                                <tr><td colspan="6" class="text-center">Không có dữ liệu.</td></tr>
+                            }
+                            @foreach (var log in Model)
+                            {
+                                var badge = log.StatusCode < 300 ? "bg-success" : log.StatusCode < 500 ? "bg-warning text-dark" : "bg-danger";
+                                <tr>
+                                    <td class="small">@log.Created.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                    <td>@(log.ApiClientId.HasValue && clients.TryGetValue(log.ApiClientId.Value, out var n) ? n : "—")</td>
+                                    <td class="small font-monospace text-break">@log.Method @log.Path@log.QueryString</td>
+                                    <td class="text-center"><span class="badge @badge">@log.StatusCode</span></td>
+                                    <td class="text-end small">@log.DurationMs ms</td>
+                                    <td class="small">@log.ClientIp</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <nav class="mt-3">
+                        <ul class="pagination pagination-sm m-0 float-end">
+                            @for (int i = Math.Max(1, page - 5); i <= Math.Min(totalPages, page + 5); i++)
+                            {
+                                <li class="page-item @(i == page ? "active" : "")">
+                                    <a class="page-link" asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Logs"
+                                       asp-route-clientId="@clientId" asp-route-from="@ViewBag.From" asp-route-to="@ViewBag.To"
+                                       asp-route-status="@status" asp-route-page="@i">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </div>
+</div>

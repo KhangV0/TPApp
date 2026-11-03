@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <CompressionEnabled>true</CompressionEnabled>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- XML comments cho Swagger (Open Data API); bỏ cảnh báo thiếu comment -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591;1570</NoWarn>
   </PropertyGroup>
 
   <!-- Fix: normalize drive-letter casing (d:\ vs D:\) so StaticWebAssets doesn't flag duplicates -->
@@ -19,6 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="EPPlus" Version="7.6.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
     <PackageReference Include="itext7" Version="8.0.2" />
     <PackageReference Include="itext7.bouncy-castle-adapter" Version="8.0.2" />

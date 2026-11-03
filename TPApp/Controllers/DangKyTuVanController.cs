@@ -185,6 +185,11 @@ namespace TPApp.Controllers
 
                 _context.NhaTuVans.Add(entity);
                 await _context.SaveChangesAsync();
+
+                // Mặc định thứ tự hiển thị = TuVanId.
+                entity.SortId = entity.TuVanId;
+                await _context.SaveChangesAsync();
+
                 TempData["DangKySuccess"] = "Đăng ký thành công! Hồ sơ đang chờ Ban quản trị xét duyệt.";
             }
 

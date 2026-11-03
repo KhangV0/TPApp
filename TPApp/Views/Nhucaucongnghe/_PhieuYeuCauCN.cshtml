@@ -2,18 +2,18 @@
 
 
 
-@section Scripts {
+@* Partial view: @section bị bỏ qua, nên script phải inline. jQuery + realperson load ở cuối _Layout → chờ DOMContentLoaded *@
     <script type="text/javascript">
-        $(function () {
+        document.addEventListener('DOMContentLoaded', function () {
             $('#txtCode').realperson();
 
-            $("#btnSave").click(function () {
+            $('#DangYCCNRegion form').on('submit', function () {
                 return CheckCap();
             });
         });
 
         function CheckCap() {
-            var elem = $('.hasRealPerson').val();
+            var elem = ($('#txtCode').val() || '').trim().toUpperCase();
             var haselem = $('.realperson-hash').val();
 
             if (rpHash(elem) == haselem) {
@@ -36,7 +36,6 @@
             return hash;
         }
     </script>
-}
 <style type="text/css">
     .realperson-challenge {
         display: block;

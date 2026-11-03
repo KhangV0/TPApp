@@ -143,6 +143,9 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHand
 builder.Services.AddScoped<TPApp.Interfaces.ICmsAccessService, TPApp.Services.CmsAccessService>();
 builder.Services.AddScoped<TPApp.Interfaces.ICntbMasterService, TPApp.Services.CntbMasterService>();
 
+// --- Open Data API (/api/v1) cho bên thứ 3: Basic auth riêng, rate limit, log, Swagger (/api/docs) ---
+TPApp.Services.OpenApi.OpenApiSetup.AddOpenDataApi(builder.Services, builder.Configuration);
+
 // --- Services ---
 builder.Services.AddScoped<TPApp.Services.IExcelExportService, TPApp.Services.ExcelExportService>();
 builder.Services.AddScoped<TPApp.Interfaces.IProductService, TPApp.Services.ProductService>();
@@ -244,6 +247,9 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+// Open Data API: Swagger UI + log + lỗi dạng JSON (không lộ stack trace) cho /api/v1
+TPApp.Services.OpenApi.OpenApiSetup.UseOpenDataApiEdge(app);
+
 app.UseRouting();
 
 // --- Bắt buộc: UseSession phải nằm ở đây ---
@@ -252,6 +258,9 @@ app.UseSession();
 // Authentication & Authorization
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Rate limit Open Data API — phải sau UseAuthorization để biết client nào đang gọi
+app.UseRateLimiter();
 
 // SignalR Hub
 app.MapHub<TPApp.Hubs.NotificationHub>("/notificationHub");
@@ -335,6 +344,12 @@ app.MapControllerRoute(
     name: "nhucau_dang",
     pattern: "yeu-cau-cong-nghe-67.html",
     defaults: new { controller = "Nhucaucongnghe", action = "CateTechNeeds", menuId = 67 }
+);
+
+app.MapControllerRoute(
+    name: "nhucau_thanks",
+    pattern: "page/thanks",
+    defaults: new { controller = "Nhucaucongnghe", action = "Thanks" }
 );
 
 app.MapControllerRoute(

@@ -1,0 +1,116 @@
+@model List<TPApp.Areas.Cms.Controllers.MissingContractFileItem>
+@{
+    ViewData["Title"] = "Dự án thiếu file hợp đồng";
+}
+
+<div class="card card-outline card-danger shadow-sm">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <h3 class="card-title mb-0">
+            <i class="fas fa-triangle-exclamation me-1"></i> Dự án thiếu file hợp đồng
+            <span class="badge bg-danger ms-1">@Model.Count</span>
+        </h3>
+        <div class="card-tools ms-auto">
+            <a href="@Url.Action("Index", "ProjectsAdmin", new { area = "Cms" })" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Quay lại danh sách dự án
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="p-4 text-center text-muted">
+                <i class="fas fa-circle-check fa-2x mb-2 text-success"></i>
+                <p class="mb-0">Không có hợp đồng nào bị thiếu file trên đĩa.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Dự án</th>
+                            <th>Phiên bản</th>
+                            <th>Loại file</th>
+                            <th>File bị thiếu</th>
+                            <th style="width:280px">Upload lại</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@item.ProjectCode</div>
+                                    <div class="small text-muted">@item.ProjectName</div>
+                                </td>
+                                <td>v@(item.VersionNumber) <span class="badge bg-info">Active</span></td>
+                                <td>@item.TypeLabel</td>
+                                <td>
+                                    <div class="text-danger small mb-1">
+                                        <i class="fas fa-file-circle-xmark me-1"></i>@item.FileName
+                                    </div>
+                                    <div class="text-muted small" style="word-break:break-all;">@item.FilePath</div>
+                                </td>
+                                <td>
+                                    <form class="d-flex gap-1 reupload-form" data-contract-id="@item.ContractId" data-type="@item.Type">
+                                        @Html.AntiForgeryToken()
+                                        <input type="file" name="file" class="form-control form-control-sm" required />
+                                        <button type="submit" class="btn btn-sm btn-primary text-nowrap">
+                                            <i class="fas fa-upload"></i> Tải lên
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function () {
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-top-right',
+        timeOut: 3000
+    };
+
+    $(document).on('submit', '.reupload-form', function (e) {
+        e.preventDefault();
+        var $form = $(this);
+        var $btn = $form.find('button[type="submit"]');
+        var originalHtml = $btn.html();
+        var fd = new FormData(this);
+        fd.append('contractId', $form.data('contract-id'));
+        fd.append('type', $form.data('type'));
+
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+        $.ajax({
+            url: '@Url.Action("ReuploadContractFile", "ProjectsAdmin", new { area = "Cms" })',
+            method: 'POST',
+            data: fd,
+            contentType: false,
+            processData: false,
+            success: function (r) {
+                if (r.success) {
+                    toastr.success(r.message);
+                    setTimeout(function () { location.reload(); }, 800);
+                } else {
+                    toastr.error(r.message);
+                    $btn.prop('disabled', false).html(originalHtml);
+                }
+            },
+            error: function () {
+                toastr.error('Có lỗi xảy ra. Vui lòng thử lại.');
+                $btn.prop('disabled', false).html(originalHtml);
+            }
+        });
+    });
+});
+</script>
+}

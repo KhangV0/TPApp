@@ -204,5 +204,9 @@ namespace TPApp.Data
         // Admin Analytics Dashboard
         public DbSet<DashboardSnapshot> DashboardSnapshots { get; set; } = null!;
         public DbSet<DashboardMonthlyStats> DashboardMonthlyStats { get; set; } = null!;
+
+        // Open Data API (bên thứ 3)
+        public DbSet<ApiClient> ApiClients { get; set; } = null!;
+        public DbSet<ApiRequestLog> ApiRequestLogs { get; set; } = null!;
     }
 }

@@ -18,6 +18,7 @@ $(function(){
     $('#filterNcu').select2({ theme: 'bootstrap-5', placeholder: '-- Tìm nhà cung ứng --', allowClear: true, width: '100%' });
     $('#filterXuatXu').select2({ theme: 'bootstrap-5', placeholder: '-- Tìm xuất xứ --', allowClear: true, width: '100%' });
     $('#filterSiteId').select2({ theme: 'bootstrap-5', placeholder: '-- Chọn sàn --', allowClear: true, width: '100%' });
+    $('#filterLinhVuc').select2({ theme: 'bootstrap-5', placeholder: '-- Chọn lĩnh vực --', allowClear: true, width: '100%' });
 
     // Export Excel: send current filters, productType = 1 (CongNghe)
     $('#btnExportExcel').on('click', function () {
@@ -77,6 +78,7 @@ $(function(){
         $('#filterNcu').val('').trigger('change');
         $('#filterXuatXu').val('').trigger('change');
         $('#filterSiteId').val('').trigger('change');
+        $('#filterLinhVuc').val('').trigger('change');
         currentSortBy = ''; currentSortDir = '';
         loadList(1);
     });
