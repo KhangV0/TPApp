@@ -4478,3 +4478,66 @@ header {
     height: auto;
     border: 0;
 }
+/* ===== Trang danh sách CNTB theo lĩnh vực (Product/ProductByCate) ===== */
+.product-by-cate .product-list > li {
+    display: flex;
+}
+
+.product-by-cate .product-container {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+}
+
+.product-by-cate .pagination {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.product-by-cate .product-list .product-name a {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Header mobile là position: fixed (≤768px) → chừa chỗ để tiêu đề không bị che */
+@media (max-width: 768px) {
+    .product-by-cate {
+        padding-top: 64px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .product-by-cate .product-list {
+        --bs-gutter-x: 0.75rem;
+    }
+
+    .product-by-cate .product-container {
+        padding: 6px;
+        margin-bottom: 12px;
+    }
+
+    .product-by-cate .product-list li .left-block {
+        padding: 0;
+    }
+
+    .product-by-cate .ProductListImage {
+        height: 110px;
+    }
+
+    .product-by-cate .product-list li .right-block {
+        margin-top: 8px;
+        padding: 0 4px;
+    }
+
+    .product-by-cate .product-list .product-name a {
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    .product-by-cate .product-list .content_price,
+    .product-by-cate .product-list .price {
+        font-size: 12px;
+    }
+}

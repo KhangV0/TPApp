@@ -14,11 +14,11 @@
     </script>
 }
 
-<div class="container" id="columns">
+<div class="container product-by-cate" id="columns">
     <div class="row">
 
         <!-- ================= CENTER COLUMN ================= -->
-        <div class="center_column col-xs-12 col-sm-9" id="center_column">
+        <div class="center_column col-12 col-lg-9" id="center_column">
 
             <div id="view-product-list" class="view-product-list">
 
@@ -36,7 +36,7 @@
 
                     @foreach (var p in Model.Products)
                     {
-                        <li class="col-sx-12 col-sm-3 ListProductMobile">
+                        <li class="col-6 col-md-4 col-lg-3 ListProductMobile">
                             <div class="product-container">
 
                                 <div class="left-block">
@@ -160,7 +160,7 @@
         </div>
 
         <!-- ================= LEFT COLUMN ================= -->
-        <div class="column col-xs-12 col-sm-3" id="left_column">
+        <div class="column col-12 col-lg-3" id="left_column">
 
             <div class="block left-module">
                 <p class="title_block">@Model.CateTitle</p>
