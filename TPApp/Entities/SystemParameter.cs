@@ -15,10 +15,10 @@ namespace TPApp.Entities
         public string Name { get; set; } = "";
 
         [Required]
-        [StringLength(50)]
+        [StringLength(500)]
         public string Val { get; set; } = "";
 
-        [StringLength(50)]
+        [StringLength(500)]
         public string? Val2 { get; set; }
 
         public int? Type { get; set; }

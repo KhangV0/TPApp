@@ -256,6 +256,7 @@ namespace TPApp.Controllers
             {
                 vm.CateTitle = cate.Title;
                 vm.PageTitle = cate.Title;
+                ViewData["Title"] = cate.Title;
                 ViewData["MetaDescription"] = cate.Description;
                 ViewData["MetaKeywords"] = cate.LogoURL;
             }

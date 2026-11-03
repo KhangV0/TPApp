@@ -211,6 +211,7 @@ namespace TPApp.Controllers
 
                 _context.SanPhamCNTBs.Add(entity);
                 await _context.SaveChangesAsync();
+                await SanPhamCNTBController.SyncNormalizedAsync(_context, entity.ID);
                 await transaction.CommitAsync();
 
                 TempData["Success"] = $"Đã đăng ký '{entity.Name}' thành công! Hồ sơ đang chờ xét duyệt.";
@@ -271,6 +272,7 @@ namespace TPApp.Controllers
                 entity.QueryString = ToSlug(entity.Name ?? "");
 
                 await _context.SaveChangesAsync();
+                await SanPhamCNTBController.SyncNormalizedAsync(_context, entity.ID);
                 await transaction.CommitAsync();
 
                 TempData["Success"] = "Cập nhật thành công! Hồ sơ đang chờ xét duyệt lại.";

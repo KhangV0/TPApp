@@ -25,5 +25,12 @@ namespace TPApp.Services
             string content,
             NotificationChannel channel = NotificationChannel.Email,
             string? url = null);
+
+        /// <summary>Queue email-only to a raw address (no UserId → no bell / SignalR push).</summary>
+        Task QueueEmailAsync(
+            string email,
+            int? projectId,
+            string title,
+            string content);
     }
 }

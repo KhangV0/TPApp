@@ -36,5 +36,8 @@ namespace TPApp.Configuration
         public const string NotificationIntervalSeconds = "NOTIFICATION_PROCESS_INTERVAL_SECONDS";
         public const string NotificationEnableEmail     = "NOTIFICATION_ENABLE_EMAIL";
         public const string NotificationEnableSms       = "NOTIFICATION_ENABLE_SMS";
+
+        /// <summary>Danh sách email quản trị viên (cách nhau dấu phẩy) nhận mail khi có dự án giao dịch mới.</summary>
+        public const string NotificationNewProjectAdminEmails = "NOTIFICATION_NEW_PROJECT_ADMIN_EMAILS";
     }
 }

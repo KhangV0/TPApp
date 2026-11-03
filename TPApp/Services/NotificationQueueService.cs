@@ -61,5 +61,27 @@ namespace TPApp.Services
             _context.Notifications.Add(notification);
             await _context.SaveChangesAsync();
         }
+
+        public async Task QueueEmailAsync(
+            string email,
+            int? projectId,
+            string title,
+            string content)
+        {
+            var notification = new Notification
+            {
+                UserId      = null,
+                Target      = email,
+                Title       = title,
+                Content     = content,
+                ProjectId   = projectId,
+                Channel     = (int)NotificationChannel.Email,
+                Status      = (int)NotificationStatus.Pending,
+                CreatedDate = DateTime.UtcNow
+            };
+
+            _context.Notifications.Add(notification);
+            await _context.SaveChangesAsync();
+        }
     }
 }

@@ -123,12 +123,14 @@ namespace TPApp.Areas.Cms.Controllers
                 query = query.Where(p => p.XuatXuId == xuatXuId.Value);
             if (!string.IsNullOrWhiteSpace(creator))
                 query = query.Where(p => p.Creator != null && p.Creator.Contains(creator));
-            if (!string.IsNullOrWhiteSpace(linhVuc))
-                query = query.Where(p => p.CategoryId != null && p.CategoryId.Contains(linhVuc));
+            if (int.TryParse(linhVuc, out var lvId))
+                query = query.Where(p => _context.SanPhamCNTBCategories
+                    .Any(c => c.SanPhamCNTBId == p.ID && c.CatId == lvId));
             if (trlLevel.HasValue)
                 query = query.Where(p => p.TRLLevel == trlLevel.Value);
-            if (!string.IsNullOrWhiteSpace(categoryId))
-                query = query.Where(p => p.CategoryId != null && p.CategoryId.Contains(categoryId));
+            if (int.TryParse(categoryId, out var catId))
+                query = query.Where(p => _context.SanPhamCNTBCategories
+                    .Any(c => c.SanPhamCNTBId == p.ID && c.CatId == catId));
             if (createdFrom.HasValue)
                 query = query.Where(p => p.Created >= createdFrom.Value);
             if (createdTo.HasValue)
@@ -215,12 +217,14 @@ namespace TPApp.Areas.Cms.Controllers
                 query = query.Where(p => p.XuatXuId == xuatXuId.Value);
             if (!string.IsNullOrWhiteSpace(creator))
                 query = query.Where(p => p.Creator != null && p.Creator.Contains(creator));
-            if (!string.IsNullOrWhiteSpace(linhVuc))
-                query = query.Where(p => p.CategoryId != null && p.CategoryId.Contains(linhVuc));
+            if (int.TryParse(linhVuc, out var lvId))
+                query = query.Where(p => _context.SanPhamCNTBCategories
+                    .Any(c => c.SanPhamCNTBId == p.ID && c.CatId == lvId));
             if (trlLevel.HasValue)
                 query = query.Where(p => p.TRLLevel == trlLevel.Value);
-            if (!string.IsNullOrWhiteSpace(categoryId))
-                query = query.Where(p => p.CategoryId != null && p.CategoryId.Contains(categoryId));
+            if (int.TryParse(categoryId, out var catId))
+                query = query.Where(p => _context.SanPhamCNTBCategories
+                    .Any(c => c.SanPhamCNTBId == p.ID && c.CatId == catId));
             if (createdFrom.HasValue)
                 query = query.Where(p => p.Created >= createdFrom.Value);
             if (createdTo.HasValue)
@@ -450,7 +454,7 @@ namespace TPApp.Areas.Cms.Controllers
                 await _context.SaveChangesAsync();
 
                 // Sync normalized tables
-                await CallSyncSP(entity.ID);
+                await SyncNormalizedAsync(_context, entity.ID);
 
                 await WriteLog(1, $"Create SanPhamCNTB: {entity.Name} (ID={entity.ID})");
 
@@ -533,7 +537,7 @@ namespace TPApp.Areas.Cms.Controllers
                 _context.SanPhamCNTBs.Update(entity);
                 await _context.SaveChangesAsync();
 
-                await CallSyncSP(entity.ID);
+                await SyncNormalizedAsync(_context, entity.ID);
 
                 await WriteLog(2, $"Update SanPhamCNTB: {entity.Name} (ID={entity.ID})");
 
@@ -663,6 +667,7 @@ namespace TPApp.Areas.Cms.Controllers
             entity.Modifier = User.Identity?.Name;
 
             await _context.SaveChangesAsync();
+            await SyncNormalizedAsync(_context, entity.ID);
             await WriteLog(2, $"QuickConfig SanPhamCNTB: {entity.Name} (ID={id})");
 
             return Json(new { success = true, message = "Đã cập nhật cấu hình thành công." });
@@ -709,11 +714,15 @@ namespace TPApp.Areas.Cms.Controllers
             return list;
         }
 
-        private async Task CallSyncSP(int sanPhamId)
+        /// <summary>
+        /// Đồng bộ CategoryId (chuỗi) → bảng SanPhamCNTBCategory (+ media/price/IP).
+        /// Trang danh sách theo lĩnh vực đọc từ bảng này, nên mọi luồng lưu sản phẩm phải gọi.
+        /// </summary>
+        internal static async Task SyncNormalizedAsync(AppDbContext context, int sanPhamId)
         {
             try
             {
-                await _context.Database.ExecuteSqlInterpolatedAsync(
+                await context.Database.ExecuteSqlInterpolatedAsync(
                     $"EXEC sp_SyncSanPhamCNTB_Normalized @SanPhamId = {sanPhamId}");
             }
             catch

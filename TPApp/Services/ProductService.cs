@@ -29,17 +29,12 @@ namespace TPApp.Services
 
         public async Task<List<SanPhamCNTB>> GetProductsByCategoryAsync(int catId, int languageId, int take)
         {
-            // Join with SanPhamCNTBCategory table instead of string parsing
-            return await (from p in _context.SanPhamCNTBs
-                          join c in _context.SanPhamCNTBCategories on p.ID equals c.SanPhamCNTBId
-                          where c.CatId == catId
-                                && p.LanguageId == languageId
-                                && p.StatusId == 3
-                          orderby p.Created descending
-                          select p)
-                          .Distinct()
-                          .Take(take)
-                          .ToListAsync();
+            // EXISTS on SanPhamCNTBCategory (no join + Distinct: EF drops ORDER BY after Distinct)
+            return await InCategory(catId)
+                .Where(p => p.LanguageId == languageId && p.StatusId == 3)
+                .OrderByDescending(p => p.Created).ThenByDescending(p => p.ID)
+                .Take(take)
+                .ToListAsync();
         }
 
         public async Task<SanPhamCNTB?> GetProductByIdAsync(int id)
@@ -59,41 +54,36 @@ namespace TPApp.Services
             if (!catIds.Any()) return new List<SanPhamCNTB>();
 
             // Find products in the same categories
-            return await (from p in _context.SanPhamCNTBs
-                          join c in _context.SanPhamCNTBCategories on p.ID equals c.SanPhamCNTBId
-                          where catIds.Contains(c.CatId)
-                                && p.LanguageId == languageId
-                                && p.StatusId == 3
-                                && p.ID != productId
-                          orderby p.Created descending
-                          select p)
-                          .Distinct()
-                          .Take(take)
-                          .ToListAsync();
+            return await _context.SanPhamCNTBs
+                .Where(p => _context.SanPhamCNTBCategories.Any(c => c.SanPhamCNTBId == p.ID && catIds.Contains(c.CatId))
+                            && p.LanguageId == languageId
+                            && p.StatusId == 3
+                            && p.ID != productId)
+                .OrderByDescending(p => p.Created).ThenByDescending(p => p.ID)
+                .Take(take)
+                .ToListAsync();
         }
 
         public async Task<int> GetProductCountByCategoryAsync(int catId)
         {
-            return await (from p in _context.SanPhamCNTBs
-                          join c in _context.SanPhamCNTBCategories on p.ID equals c.SanPhamCNTBId
-                          where c.CatId == catId && p.StatusId == 3
-                          select p.ID)
-                          .Distinct()
-                          .CountAsync();
+            return await InCategory(catId)
+                .Where(p => p.StatusId == 3)
+                .CountAsync();
         }
 
         public async Task<List<SanPhamCNTB>> GetPagedProductsByCategoryAsync(int catId, int page, int pageSize)
         {
-            return await (from p in _context.SanPhamCNTBs
-                          join c in _context.SanPhamCNTBCategories on p.ID equals c.SanPhamCNTBId
-                          where c.CatId == catId && p.StatusId == 3
-                          orderby p.Created descending
-                          select p)
-                          .Distinct()
-                          .Skip((page - 1) * pageSize)
-                          .Take(pageSize)
-                          .ToListAsync();
+            return await InCategory(catId)
+                .Where(p => p.StatusId == 3)
+                .OrderByDescending(p => p.Created).ThenByDescending(p => p.ID)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
         }
+
+        private IQueryable<SanPhamCNTB> InCategory(int catId) =>
+            _context.SanPhamCNTBs.Where(p =>
+                _context.SanPhamCNTBCategories.Any(c => c.SanPhamCNTBId == p.ID && c.CatId == catId));
 
         // ── ProductType-scoped queries ─────────────────────────────────────────────
 
@@ -111,17 +101,13 @@ namespace TPApp.Services
         public async Task<List<SanPhamCNTB>> GetProductsByCategoryAndProductTypeAsync(
             int cateId, int productType, int languageId, int take)
         {
-            return await (from p in _context.SanPhamCNTBs
-                          join c in _context.SanPhamCNTBCategories on p.ID equals c.SanPhamCNTBId
-                          where c.CatId == cateId
-                                && p.ProductType == productType
-                                && p.StatusId == 3
-                                && p.LanguageId == languageId
-                          orderby p.Created descending
-                          select p)
-                          .Distinct()
-                          .Take(take)
-                          .ToListAsync();
+            return await InCategory(cateId)
+                .Where(p => p.ProductType == productType
+                            && p.StatusId == 3
+                            && p.LanguageId == languageId)
+                .OrderByDescending(p => p.Created).ThenByDescending(p => p.ID)
+                .Take(take)
+                .ToListAsync();
         }
     }
 }

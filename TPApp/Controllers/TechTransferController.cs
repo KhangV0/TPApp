@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using TPApp.Data;
 using TPApp.Entities;
 using Microsoft.EntityFrameworkCore;
+using TPApp.Configuration;
+using TPApp.Interfaces;
 
 namespace TPApp.Controllers
 {
@@ -15,13 +17,18 @@ namespace TPApp.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly Services.IWorkflowService _workflowService;
         private readonly Services.INotificationQueueService _notifQueue;
+        private readonly ISystemParameterService _params;
+        private readonly ILogger<TechTransferController> _logger;
 
-        public TechTransferController(AppDbContext context, UserManager<ApplicationUser> userManager, Services.IWorkflowService workflowService, Services.INotificationQueueService notifQueue)
+        public TechTransferController(AppDbContext context, UserManager<ApplicationUser> userManager, Services.IWorkflowService workflowService, Services.INotificationQueueService notifQueue,
+            ISystemParameterService @params, ILogger<TechTransferController> logger)
         {
             _context = context;
             _userManager = userManager;
             _workflowService = workflowService;
             _notifQueue = notifQueue;
+            _params = @params;
+            _logger = logger;
         }
 
         // Helper method to get current user ID as int
@@ -155,6 +162,9 @@ namespace TPApp.Controllers
 
                         await transaction.CommitAsync();
 
+                        // Email admins (SYS_PARAMETERS) — failure must not affect the created project
+                        await NotifyAdminsNewProjectAsync(project, model);
+
                         return RedirectToAction("Details", "Project", new { id = project.Id });
                    }
                    catch (Exception ex)
@@ -178,6 +188,47 @@ namespace TPApp.Controllers
                 .ToListAsync();
 
             return View(model);
+        }
+
+        /// <summary>
+        /// Gửi email cho danh sách quản trị viên cấu hình tại SYS_PARAMETERS
+        /// [NOTIFICATION_NEW_PROJECT_ADMIN_EMAILS] (các email cách nhau dấu phẩy).
+        /// Chỉ gửi email, không đẩy thông báo chuông.
+        /// </summary>
+        private async Task NotifyAdminsNewProjectAsync(Project project, TechTransferRequest request)
+        {
+            try
+            {
+                var raw = await _params.GetAsync(ParameterKeys.NotificationNewProjectAdminEmails);
+                var emails = (raw ?? "")
+                    .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (emails.Count == 0) return;
+
+                static string H(string? v) => System.Net.WebUtility.HtmlEncode(v ?? "");
+                var adminUrl = Url.Action("Index", "ProjectsAdmin", new { area = "Cms", search = project.ProjectCode }, Request.Scheme);
+
+                var title = $"[TechPort] Dự án giao dịch mới: {request.TenCongNghe}";
+                var content = $@"<p>Kính gửi Quản trị viên,</p>
+<p>Sàn TechPort vừa phát sinh một dự án giao dịch mới:</p>
+<ul>
+  <li><b>Mã dự án:</b> {H(project.ProjectCode)}</li>
+  <li><b>Tên dự án:</b> {H(project.ProjectName)}</li>
+  <li><b>Lĩnh vực:</b> {H(request.LinhVuc)}</li>
+  <li><b>Người yêu cầu:</b> {H(request.HoTen)} — {H(request.Email)} — {H(request.DienThoai)}</li>
+  <li><b>Thời gian tạo:</b> {project.CreatedDate:dd/MM/yyyy HH:mm}</li>
+</ul>
+<p><b>Mô tả nhu cầu:</b><br/>{H(request.MoTaNhuCau)}</p>
+<p><a href=""{H(adminUrl)}"">Xem dự án trong trang quản trị</a></p>";
+
+                foreach (var email in emails)
+                    await _notifQueue.QueueEmailAsync(email, project.Id, title, content);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Không thể gửi email thông báo dự án mới #{ProjectId} cho quản trị viên.", project.Id);
+            }
         }
 
         // GET: /TechTransfer/Details/{projectId}
