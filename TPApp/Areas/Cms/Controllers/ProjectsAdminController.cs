@@ -206,18 +206,46 @@ namespace TPApp.Areas.Cms.Controllers
             if (project == null)
                 return Json(new { success = false, message = "Không tìm thấy dự án." });
 
-            // Remove related data
-            _context.ProjectMembers.RemoveRange(
-                _context.ProjectMembers.Where(pm => pm.ProjectId == id));
-            _context.ProjectSteps.RemoveRange(
-                _context.ProjectSteps.Where(ps => ps.ProjectId == id));
-            _context.ProjectWorkflowStates.RemoveRange(
-                _context.ProjectWorkflowStates.Where(ws => ws.ProjectId == id));
-            _context.ProjectStepStates.RemoveRange(
-                _context.ProjectStepStates.Where(ss => ss.ProjectId == id));
+            // Remove all related data (child tables first: some FKs are NO ACTION)
+            var tables = new[]
+            {
+                "ProjectAccessLogs", "SupportRequests", "ChatConversations",
+                "RFQInvitations", "RFQRequests",
+                "AcceptanceReports", "AdvancePaymentConfirmations", "ContractComments",
+                "EContracts", "ESignDocuments", "HandoverReports", "ImplementationLogs",
+                "LegalReviewForms", "LiquidationReports", "NDAAgreements", "NegotiationForms",
+                "PilotTestReports", "ProjectContracts", "TechnicalDocHandovers",
+                "TechTransferRequests", "TrainingHandovers", "WorkflowTransitionLogs",
+                "Notifications", "ProjectConsultants", "ProjectMembers", "ProjectSteps",
+                "ProjectWorkflowStates", "ProjectStepStates"
+            };
 
-            _context.Projects.Remove(project);
-            await _context.SaveChangesAsync();
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"DELETE FROM ProposalScores WHERE ProposalId IN (SELECT Id FROM ProposalSubmissions WHERE ProjectId = {id})");
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"DELETE FROM ProposalSubmissions WHERE ProjectId = {id}");
+                foreach (var t in tables)
+                {
+                    // Table names are constants above, not user input
+#pragma warning disable EF1002
+                    await _context.Database.ExecuteSqlRawAsync(
+                        $"IF OBJECT_ID('{t}') IS NOT NULL DELETE FROM [{t}] WHERE ProjectId = @p0", id);
+#pragma warning restore EF1002
+                }
+
+                _context.Projects.Remove(project);
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await tx.RollbackAsync();
+                var msg = ex.InnerException?.Message ?? ex.Message;
+                return Json(new { success = false, message = "Không xóa được dự án: " + msg });
+            }
 
             await WriteLog(3, $"Delete Project: {project.ProjectCode} (ID={id})");
             return Json(new { success = true });
