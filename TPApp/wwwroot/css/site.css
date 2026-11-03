@@ -1334,6 +1334,12 @@ ul.product-list {
     margin-top: 20px;
 }
 
+/* Phân trang tự xuống dòng — tránh tràn ngang trên điện thoại */
+.pagination {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
 .pagination li {
     min-width: 30px;
     text-align: center;
@@ -4460,6 +4466,13 @@ header {
     text-transform: uppercase;
 }
 
+/* Header mobile cố định (≤768px): tiêu đề không dính sát mép header */
+@media (max-width: 768px) {
+    .page-heading.CongNgheThietBi {
+        margin-top: 12px;
+    }
+}
+
 .card img {
     display: block;
     margin-left: auto;
@@ -4487,11 +4500,6 @@ header {
     flex: 1;
     height: auto;
     min-height: 0;
-}
-
-.product-by-cate .pagination {
-    flex-wrap: wrap;
-    row-gap: 6px;
 }
 
 .product-by-cate .product-list .product-name a {
