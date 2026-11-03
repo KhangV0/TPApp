@@ -243,11 +243,14 @@ namespace TPApp.Areas.Cms.Controllers
             catch (Exception ex)
             {
                 await tx.RollbackAsync();
+                _context.ChangeTracker.Clear();
                 var msg = ex.InnerException?.Message ?? ex.Message;
+                var logMsg = $"Delete Project FAILED: {project.ProjectCode} - {project.ProjectName} (ID={id}): {msg}";
+                await WriteLog(3, logMsg.Length > 1000 ? logMsg[..1000] : logMsg);
                 return Json(new { success = false, message = "Không xóa được dự án: " + msg });
             }
 
-            await WriteLog(3, $"Delete Project: {project.ProjectCode} (ID={id})");
+            await WriteLog(3, $"Delete Project: {project.ProjectCode} - {project.ProjectName} (ID={id})");
             return Json(new { success = true });
         }
 
