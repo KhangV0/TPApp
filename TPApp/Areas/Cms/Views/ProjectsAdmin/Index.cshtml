@@ -264,9 +264,10 @@ $(function(){
                 $.post('@Url.Action("Delete","ProjectsAdmin",new{area="Cms"})',
                     { id: id, __RequestVerificationToken: token }, function(r) {
                     if (r.success) { toastr.success('Đã xóa dự án thành công.'); loadList(currentPage); }
-                    else { toastr.error(r.message); }
+                    else { Swal.fire({ icon: 'error', title: 'Không xóa được dự án', text: r.message }); }
                 }).fail(function(xhr) {
-                    toastr.error('Lỗi khi xóa dự án (' + xhr.status + ').');
+                    Swal.fire({ icon: 'error', title: 'Không xóa được dự án',
+                        text: 'Lỗi máy chủ (HTTP ' + xhr.status + '). Vui lòng thử lại hoặc báo quản trị hệ thống.' });
                 });
             }
         });

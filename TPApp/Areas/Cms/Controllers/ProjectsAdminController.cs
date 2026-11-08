@@ -206,38 +206,28 @@ namespace TPApp.Areas.Cms.Controllers
             if (project == null)
                 return Json(new { success = false, message = "Không tìm thấy dự án." });
 
-            // Remove all related data (child tables first: some FKs are NO ACTION)
-            var tables = new[]
-            {
-                "ProjectAccessLogs", "SupportRequests", "ChatConversations",
-                "RFQInvitations", "RFQRequests",
-                "AcceptanceReports", "AdvancePaymentConfirmations", "ContractComments",
-                "EContracts", "ESignDocuments", "HandoverReports", "ImplementationLogs",
-                "LegalReviewForms", "LiquidationReports", "NDAAgreements", "NegotiationForms",
-                "PilotTestReports", "ProjectContracts", "TechnicalDocHandovers",
-                "TechTransferRequests", "TrainingHandovers", "WorkflowTransitionLogs",
-                "Notifications", "ProjectConsultants", "ProjectMembers", "ProjectSteps",
-                "ProjectWorkflowStates", "ProjectStepStates"
-            };
-
+            // Remove all related data. The table list is read from the DB schema (FKs + ProjectId
+            // columns), so production tables that do not exist locally are covered too.
             await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"DELETE FROM ProposalScores WHERE ProposalId IN (SELECT Id FROM ProposalSubmissions WHERE ProjectId = {id})");
-                await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"DELETE FROM ProposalSubmissions WHERE ProjectId = {id}");
-                foreach (var t in tables)
-                {
-                    // Table names are constants above, not user input
-#pragma warning disable EF1002
-                    await _context.Database.ExecuteSqlRawAsync(
-                        $"IF OBJECT_ID('{t}') IS NOT NULL DELETE FROM [{t}] WHERE ProjectId = @p0", id);
-#pragma warning restore EF1002
-                }
+                var fks = await _context.Database.SqlQueryRaw<FkLink>(@"
+                    SELECT OBJECT_NAME(f.parent_object_id) AS Child,
+                           COL_NAME(fc.parent_object_id, fc.parent_column_id) AS ChildCol,
+                           OBJECT_NAME(f.referenced_object_id) AS Parent,
+                           COL_NAME(fc.referenced_object_id, fc.referenced_column_id) AS ParentCol
+                    FROM sys.foreign_keys f
+                    JOIN sys.foreign_key_columns fc ON fc.constraint_object_id = f.object_id
+                    WHERE f.parent_object_id <> f.referenced_object_id").ToListAsync();
+                var projectIdTables = await _context.Database.SqlQueryRaw<string>(@"
+                    SELECT t.name AS Value FROM sys.tables t
+                    JOIN sys.columns c ON c.object_id = t.object_id AND c.name = 'ProjectId'
+                    WHERE t.name <> 'Projects' AND t.name NOT LIKE 'Backup[_]%'").ToListAsync();
 
-                _context.Projects.Remove(project);
-                await _context.SaveChangesAsync();
+                foreach (var t in projectIdTables)
+                    await DeleteRowsAsync(fks, t, "[ProjectId] = @p0", id, 0);
+                await DeleteRowsAsync(fks, "Projects", "[Id] = @p0", id, 0);
+
                 await tx.CommitAsync();
             }
             catch (Exception ex)
@@ -247,11 +237,36 @@ namespace TPApp.Areas.Cms.Controllers
                 var msg = ex.InnerException?.Message ?? ex.Message;
                 var logMsg = $"Delete Project FAILED: {project.ProjectCode} - {project.ProjectName} (ID={id}): {msg}";
                 await WriteLog(3, logMsg.Length > 1000 ? logMsg[..1000] : logMsg);
-                return Json(new { success = false, message = "Không xóa được dự án: " + msg });
+                return Json(new { success = false, message = $"Không xóa được dự án {project.ProjectCode}: {msg}" });
             }
+            _context.ChangeTracker.Clear();
 
             await WriteLog(3, $"Delete Project: {project.ProjectCode} - {project.ProjectName} (ID={id})");
             return Json(new { success = true });
+        }
+
+        private class FkLink
+        {
+            public string Child { get; set; } = "";
+            public string ChildCol { get; set; } = "";
+            public string Parent { get; set; } = "";
+            public string ParentCol { get; set; } = "";
+        }
+
+        // Deletes rows of [table] matching whereSql, after first deleting rows in any table
+        // that references them through a foreign key (recursively).
+        private async Task DeleteRowsAsync(List<FkLink> fks, string table, string whereSql, int id, int depth)
+        {
+            if (depth > 6) return;
+            foreach (var fk in fks.Where(f => f.Parent.Equals(table, StringComparison.OrdinalIgnoreCase)))
+            {
+                var childWhere = $"[{fk.ChildCol}] IN (SELECT [{fk.ParentCol}] FROM [{table}] WHERE {whereSql})";
+                await DeleteRowsAsync(fks, fk.Child, childWhere, id, depth + 1);
+            }
+            // Identifiers come from sys.tables/sys.columns, not user input
+#pragma warning disable EF1002
+            await _context.Database.ExecuteSqlRawAsync($"DELETE FROM [{table}] WHERE {whereSql}", id);
+#pragma warning restore EF1002
         }
 
         // ─── ADD CONSULTANT (GET) ───
