@@ -15,6 +15,7 @@ namespace TPApp.Areas.Cms.Controllers
     {
         public int CungUngId { get; set; }
         public string? FullName { get; set; }
+        [System.ComponentModel.DataAnnotations.Display(Name = "Lĩnh vực")]
         public string? LinhVuc { get; set; }
         public string? HinhDaiDien { get; set; }
         public string? Phone { get; set; }

@@ -1003,6 +1003,7 @@ InvestmentGoalKhac = p.InvestmentGoalKhac
         public int ID { get; set; }
         public string Code { get; set; } = "";
         public string Name { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Display(Name = "Lĩnh vực")]
         public string? LinhVuc { get; set; }
         public int? StatusId { get; set; }
         public string? StatusTitle { get; set; }
