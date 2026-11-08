@@ -15,6 +15,7 @@ namespace TPApp.Areas.Cms.Controllers
     {
         public int CungUngId { get; set; }
         public string? FullName { get; set; }
+        public string? LinhVuc { get; set; }
         public string? HinhDaiDien { get; set; }
         public string? Phone { get; set; }
         public string? Email { get; set; }
@@ -271,6 +272,7 @@ namespace TPApp.Areas.Cms.Controllers
                     {
                         CungUngId = x.n.CungUngId,
                         FullName = x.n.FullName,
+                        LinhVuc = x.n.LinhVucId, // ID thô, map sang tên bên dưới
                         Phone = x.n.Phone,
                         Email = x.n.Email,
                         NguoiDaiDien = x.n.NguoiDaiDien,
@@ -285,11 +287,16 @@ namespace TPApp.Areas.Cms.Controllers
                     })
                 .ToListAsync();
 
+            var linhVucDict = await _context.Categories.AsNoTracking()
+                .Where(c => c.ParentId == 1)
+                .ToDictionaryAsync(c => c.CatId, c => c.Title ?? "");
+
             var baseUrl = $"{Request.Scheme}://{Request.Host}";
             foreach (var item in items)
             {
                 if (item.StatusId.HasValue && statuses.TryGetValue(item.StatusId.Value, out var t))
                     item.StatusTitle = t;
+                item.LinhVuc = LinhVucHelper.ToNames(item.LinhVuc, linhVucDict);
                 var slug = ProductController.MakeURLFriendly(item.FullName);
                 item.PublicUrl = $"{baseUrl}/nha-cung-ung/{slug}-{item.CungUngId}.html";
             }

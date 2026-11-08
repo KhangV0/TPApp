@@ -167,10 +167,27 @@ namespace TPApp.Areas.Cms.Controllers
                 })
                 .ToListAsync();
 
+            // Lĩnh vực: map CatId (Categories.ParentId == 1) → tên
+            var linhVucDict = await _context.Categories.AsNoTracking()
+                .Where(c => c.ParentId == 1)
+                .ToDictionaryAsync(c => c.CatId, c => c.Title ?? "");
+            var itemIds = items.Select(i => i.ID).ToList();
+            var itemCats = await _context.SanPhamCNTBCategories.AsNoTracking()
+                .Where(c => itemIds.Contains(c.SanPhamCNTBId))
+                .Select(c => new { c.SanPhamCNTBId, c.CatId })
+                .ToListAsync();
+            var catsByItem = itemCats
+                .GroupBy(c => c.SanPhamCNTBId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.CatId).Distinct().ToList());
+
             // Build public URL for each item
             var baseUrl = $"{Request.Scheme}://{Request.Host}";
             foreach (var item in items)
             {
+                if (catsByItem.TryGetValue(item.ID, out var catIds))
+                    item.LinhVuc = string.Join("; ", catIds
+                        .Where(id => linhVucDict.ContainsKey(id))
+                        .Select(id => linhVucDict[id]));
                 var slug = ProductController.MakeURLFriendly(item.Name);
                 item.PublicUrl = $"{baseUrl}/2-cong-nghe-thiet-bi/{item.ProductType}/{slug}-{item.ID}.html";
             }
@@ -986,6 +1003,7 @@ InvestmentGoalKhac = p.InvestmentGoalKhac
         public int ID { get; set; }
         public string Code { get; set; } = "";
         public string Name { get; set; } = "";
+        public string? LinhVuc { get; set; }
         public int? StatusId { get; set; }
         public string? StatusTitle { get; set; }
         public string? Creator { get; set; }
