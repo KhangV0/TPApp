@@ -34,14 +34,19 @@ namespace TPApp.Controllers
         private int GetSiteId() =>
             int.TryParse(_configuration["AppSettings:SiteId"], out var id) ? id : 1;
 
-        /// <summary>Các nhà cung ứng (CungUngId) mà user hiện tại là chủ sở hữu (NhaCungUng.UserId).</summary>
+        /// <summary>
+        /// Nhà cung ứng (CungUngId) mà user hiện tại là chủ sở hữu (NhaCungUng.UserId).
+        /// Tạm thời mỗi user chỉ lấy 1 đơn vị (CungUngId nhỏ nhất), khớp với trang Đăng ký nhà cung ứng.
+        /// </summary>
         private async Task<List<int>> GetOwnedNcuIdsAsync()
         {
             if (!int.TryParse(_userManager.GetUserId(User), out var userId) || userId == 0)
                 return new List<int>();
             return await _context.NhaCungUngs.AsNoTracking()
                 .Where(n => n.UserId == userId)
+                .OrderBy(n => n.CungUngId)
                 .Select(n => n.CungUngId)
+                .Take(1)
                 .ToListAsync();
         }
 

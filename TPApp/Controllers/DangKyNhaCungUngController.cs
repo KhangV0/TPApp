@@ -42,7 +42,9 @@ namespace TPApp.Controllers
             int.TryParse(userIdStr, out var userId);
             var existing = await _context.NhaCungUngs
                 .AsNoTracking()
-                .FirstOrDefaultAsync(n => n.UserId == userId);
+                .Where(n => n.UserId == userId)
+                .OrderBy(n => n.CungUngId)
+                .FirstOrDefaultAsync();
             return (userId, existing);
         }
 
