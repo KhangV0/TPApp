@@ -34,6 +34,30 @@ namespace TPApp.Controllers
         private int GetSiteId() =>
             int.TryParse(_configuration["AppSettings:SiteId"], out var id) ? id : 1;
 
+        /// <summary>Các nhà cung ứng (CungUngId) mà user hiện tại là chủ sở hữu (NhaCungUng.UserId).</summary>
+        private async Task<List<int>> GetOwnedNcuIdsAsync()
+        {
+            if (!int.TryParse(_userManager.GetUserId(User), out var userId) || userId == 0)
+                return new List<int>();
+            return await _context.NhaCungUngs.AsNoTracking()
+                .Where(n => n.UserId == userId)
+                .Select(n => n.CungUngId)
+                .ToListAsync();
+        }
+
+        /// <summary>User được quản lý sản phẩm nếu là người tạo hoặc là chủ sở hữu đơn vị cung ứng của sản phẩm.</summary>
+        private bool CanManage(SanPhamCNTB entity, List<int> ownedNcuIds) =>
+            entity.Creator == User.Identity?.Name
+            || (entity.NCUId.HasValue && ownedNcuIds.Contains(entity.NCUId.Value));
+
+        /// <summary>Tạo mới: nếu chưa chọn nhà cung ứng thì mặc định là đơn vị user sở hữu.</summary>
+        private async Task PrefillNcuAsync(SanPhamCNTBFormVm vm)
+        {
+            if (vm.NCUId.HasValue) return;
+            var owned = await GetOwnedNcuIdsAsync();
+            if (owned.Count > 0) vm.NCUId = owned[0];
+        }
+
         private async Task LoadFormSelectListsAsync()
         {
             ViewBag.XuatXuList     = ToSelectList(await _masterService.GetXuatXuAsync(),    "--- Chọn xuất xứ ---");
@@ -76,7 +100,12 @@ namespace TPApp.Controllers
             int page = 1, int pageSize = 15)
         {
             var creator = User.Identity?.Name ?? "";
-            var query = _context.SanPhamCNTBs.Where(p => p.Creator == creator).AsQueryable();
+            var ownedNcuIds = await GetOwnedNcuIdsAsync();
+            // Sản phẩm do user tạo + sản phẩm thuộc đơn vị cung ứng mà user là chủ sở hữu
+            var query = _context.SanPhamCNTBs
+                .Where(p => p.Creator == creator
+                         || (p.NCUId != null && ownedNcuIds.Contains(p.NCUId.Value)))
+                .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(keyword))
                 query = query.Where(p => p.Name != null && p.Name.Contains(keyword));
@@ -144,6 +173,7 @@ namespace TPApp.Controllers
         {
             var maxId = await _context.SanPhamCNTBs.Where(x => x.ProductType == 1).MaxAsync(x => (int?)x.ID) ?? 0;
             var vm = new SanPhamCNTBFormVm { ProductType = 1, Code = $"CN-{(maxId + 1):D5}", StatusId = 1, SiteId = GetSiteId() };
+            await PrefillNcuAsync(vm);
             ViewData["Title"] = "Đăng ký Công nghệ mới";
             await LoadFormSelectListsAsync();
             return View(vm);
@@ -157,6 +187,7 @@ namespace TPApp.Controllers
         {
             var maxId = await _context.SanPhamCNTBs.Where(x => x.ProductType == 2).MaxAsync(x => (int?)x.ID) ?? 0;
             var vm = new SanPhamCNTBFormVm { ProductType = 2, Code = $"TB-{(maxId + 1):D5}", StatusId = 1, SiteId = GetSiteId() };
+            await PrefillNcuAsync(vm);
             ViewData["Title"] = "Đăng ký Thiết bị mới";
             await LoadFormSelectListsAsync();
             return View(vm);
@@ -170,6 +201,7 @@ namespace TPApp.Controllers
         {
             var maxId = await _context.SanPhamCNTBs.Where(x => x.ProductType == 3).MaxAsync(x => (int?)x.ID) ?? 0;
             var vm = new SanPhamCNTBFormVm { ProductType = 3, Code = $"TT-{(maxId + 1):D5}", StatusId = 1, SiteId = GetSiteId() };
+            await PrefillNcuAsync(vm);
             ViewData["Title"] = "Đăng ký Sở hữu trí tuệ mới";
             await LoadFormSelectListsAsync();
             return View(vm);
@@ -188,6 +220,8 @@ namespace TPApp.Controllers
                 await LoadFormSelectListsAsync();
                 return View(GetCreateViewName(model.ProductType), model);
             }
+
+            await PrefillNcuAsync(model);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -233,7 +267,7 @@ namespace TPApp.Controllers
         {
             var entity = await _context.SanPhamCNTBs.FindAsync(id);
             if (entity == null) return NotFound();
-            if (entity.Creator != User.Identity?.Name) return Forbid();
+            if (!CanManage(entity, await GetOwnedNcuIdsAsync())) return Forbid();
 
             var vm = SanPhamCNTBController.BuildFormVm(entity);
             ViewData["Title"] = $"Chỉnh sửa: {entity.Name}";
@@ -257,7 +291,12 @@ namespace TPApp.Controllers
 
             var entity = await _context.SanPhamCNTBs.FindAsync(model.ID);
             if (entity == null) return NotFound();
-            if (entity.Creator != User.Identity?.Name) return Forbid();
+            var ownedNcuIds = await GetOwnedNcuIdsAsync();
+            if (!CanManage(entity, ownedNcuIds)) return Forbid();
+            // Người không phải người tạo (chủ sở hữu đơn vị) không được chuyển sản phẩm sang đơn vị mình không sở hữu
+            if (entity.Creator != User.Identity?.Name
+                && (!model.NCUId.HasValue || !ownedNcuIds.Contains(model.NCUId.Value)))
+                model.NCUId = entity.NCUId;
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -295,7 +334,7 @@ namespace TPApp.Controllers
             var entity = await _context.SanPhamCNTBs.FindAsync(id);
             if (entity == null)
                 return Json(new { success = false, message = "Không tìm thấy sản phẩm." });
-            if (entity.Creator != User.Identity?.Name)
+            if (!CanManage(entity, await GetOwnedNcuIdsAsync()))
                 return Json(new { success = false, message = "Bạn không có quyền xóa sản phẩm này." });
             if (entity.StatusId == 3)
                 return Json(new { success = false, message = "Không thể xóa sản phẩm đã được duyệt." });
