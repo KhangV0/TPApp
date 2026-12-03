@@ -213,11 +213,14 @@ namespace TPApp.Controllers
         // View counter is now handled by _EntityRating widget JS via /api/entity/.../view/increase
 
 
-        public async Task<IActionResult> ProductByCate(int cateId, int page = 1, int pageSize = 12)
+        // type (tuỳ chọn): 1 = Công nghệ, 2 = Thiết bị, 3 = Tài sản trí tuệ — truyền từ link tiêu đề lĩnh vực
+        // trên trang cong-nghe.html / thiet-bi.html / tai-san-tri-tue.html. Không có type = hiện tất cả như cũ.
+        public async Task<IActionResult> ProductByCate(int cateId, int page = 1, int pageSize = 12, int? type = null)
         {
             var model = new ProductByCateViewModel
             {
                 CateId = cateId,
+                ProductType = type is ProductTypeConstants.CongNghe or ProductTypeConstants.ThietBi or ProductTypeConstants.TaiSanTriTue ? type : null,
                 CurPage = page,
                 PageSize = pageSize
             };
@@ -230,8 +233,8 @@ namespace TPApp.Controllers
 
         private async Task LoadProductsAsync(ProductByCateViewModel vm)
         {
-            vm.Total = await _productService.GetProductCountByCategoryAsync(vm.CateId);
-            var list = await _productService.GetPagedProductsByCategoryAsync(vm.CateId, vm.CurPage, vm.PageSize);
+            vm.Total = await _productService.GetProductCountByCategoryAsync(vm.CateId, vm.ProductType);
+            var list = await _productService.GetPagedProductsByCategoryAsync(vm.CateId, vm.CurPage, vm.PageSize, vm.ProductType);
 
             foreach (var row in list)
             {
@@ -267,7 +270,7 @@ namespace TPApp.Controllers
         private void LoadCategories(ProductByCateViewModel vm)
         {
              var list = _context.Categories.Where(x => x.ParentId == vm.CateId && x.MainCate == true).OrderBy(x => x.Sort).ToList();
-            foreach (var row in list) { vm.Categories.Add(new CategoryItemVm { Title = row.Title, Url = _mainDomain + "2-ds-cong-nghe-thiet-bi/" + MakeURLFriendly(row.QueryString) + "-" + row.CatId + ".html" }); }
+            foreach (var row in list) { vm.Categories.Add(new CategoryItemVm { Title = row.Title, Url = _mainDomain + "2-ds-cong-nghe-thiet-bi/" + MakeURLFriendly(row.QueryString) + "-" + row.CatId + ".html" + vm.TypeQuery }); }
         }
         private void BuildPager(ProductByCateViewModel vm)
         {

@@ -64,16 +64,16 @@ namespace TPApp.Services
                 .ToListAsync();
         }
 
-        public async Task<int> GetProductCountByCategoryAsync(int catId)
+        public async Task<int> GetProductCountByCategoryAsync(int catId, int? productType = null)
         {
-            return await InCategory(catId)
+            return await InCategory(catId, productType)
                 .Where(p => p.StatusId == 3)
                 .CountAsync();
         }
 
-        public async Task<List<SanPhamCNTB>> GetPagedProductsByCategoryAsync(int catId, int page, int pageSize)
+        public async Task<List<SanPhamCNTB>> GetPagedProductsByCategoryAsync(int catId, int page, int pageSize, int? productType = null)
         {
-            return await InCategory(catId)
+            return await InCategory(catId, productType)
                 .Where(p => p.StatusId == 3)
                 .OrderByDescending(p => p.Created).ThenByDescending(p => p.ID)
                 .Skip((page - 1) * pageSize)
@@ -84,6 +84,13 @@ namespace TPApp.Services
         private IQueryable<SanPhamCNTB> InCategory(int catId) =>
             _context.SanPhamCNTBs.Where(p =>
                 _context.SanPhamCNTBCategories.Any(c => c.SanPhamCNTBId == p.ID && c.CatId == catId));
+
+        // productType null = mọi loại (link lĩnh vực chung ở menu header)
+        private IQueryable<SanPhamCNTB> InCategory(int catId, int? productType)
+        {
+            var q = InCategory(catId);
+            return productType.HasValue ? q.Where(p => p.ProductType == productType.Value) : q;
+        }
 
         // ── ProductType-scoped queries ─────────────────────────────────────────────
 

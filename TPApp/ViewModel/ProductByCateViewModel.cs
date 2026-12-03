@@ -16,6 +16,11 @@ namespace TPApp.ViewModel
 
         public int CurPage { get; set; }
         public int CateId { get; set; }
+
+        // null = mọi loại; 1 = Công nghệ, 2 = Thiết bị, 3 = Tài sản trí tuệ
+        public int? ProductType { get; set; }
+        public string TypeQuery => ProductType.HasValue ? "?type=" + ProductType.Value : "";
+        public string TypeParam => ProductType.HasValue ? "type=" + ProductType.Value + "&" : "";
         public int StoreId { get; set; }
     }
     public class CategoryItemVm

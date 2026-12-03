@@ -26,6 +26,23 @@
                     <a>@Model.PageTitle</a>
                 </h2>
 
+                @{
+                    var basePath = Context.Request.Path.Value;
+                    var typeTabs = new (int? Type, string Label)[]
+                    {
+                        (null, "Tất cả"), (1, "Công nghệ"), (2, "Thiết bị"), (3, "Tài sản trí tuệ")
+                    };
+                }
+                <ul class="nav nav-pills gap-2 my-3">
+                    @foreach (var tab in typeTabs)
+                    {
+                        var href = tab.Type.HasValue ? $"{basePath}?type={tab.Type}" : basePath;
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.ProductType == tab.Type ? "active" : "")" href="@href">@tab.Label</a>
+                        </li>
+                    }
+                </ul>
+
                 <ul class="display-product-option">
                     <li class="view-as-grid selected"><span>grid</span></li>
                     <li class="view-as-list"><span>list</span></li>
@@ -108,7 +125,7 @@
                         Hiển thị <strong>@((curPage - 1) * Model.PageSize + 1)</strong>–<strong>@Math.Min(curPage * Model.PageSize, Model.Total)</strong>
                         / <strong>@Model.Total</strong> sản phẩm &nbsp;|&nbsp;
                         Sản phẩm/trang:
-                        <select class="form-select form-select-sm d-inline-block w-auto" onchange="location.href='?page=1&pageSize=' + this.value">
+                        <select class="form-select form-select-sm d-inline-block w-auto" onchange="location.href='?@(Model.TypeParam)page=1&pageSize=' + this.value">
                             @foreach (var size in new[] { 12, 24, 36, 48, 60 })
                             {
                                 if (size == Model.PageSize)
@@ -124,22 +141,22 @@
                     </div>
                     <ul class="pagination pagination-sm mb-0">
                         <li class="page-item @(curPage == 1 ? "disabled" : "")">
-                            <a class="page-link" href="?page=1&pageSize=@Model.PageSize"><i class="fas fa-angles-left"></i></a>
+                            <a class="page-link" href="?@(Model.TypeParam)page=1&pageSize=@Model.PageSize"><i class="fas fa-angles-left"></i></a>
                         </li>
                         <li class="page-item @(curPage == 1 ? "disabled" : "")">
-                            <a class="page-link" href="?page=@(curPage - 1)&pageSize=@Model.PageSize"><i class="fas fa-angle-left"></i></a>
+                            <a class="page-link" href="?@(Model.TypeParam)page=@(curPage - 1)&pageSize=@Model.PageSize"><i class="fas fa-angle-left"></i></a>
                         </li>
                         @foreach (var pg in Model.Pages)
                         {
                             <li class="page-item @(pg.IsActive ? "active" : "")">
-                                <a class="page-link" href="?page=@pg.Page&pageSize=@Model.PageSize">@pg.Page</a>
+                                <a class="page-link" href="?@(Model.TypeParam)page=@pg.Page&pageSize=@Model.PageSize">@pg.Page</a>
                             </li>
                         }
                         <li class="page-item @(curPage == totalPages ? "disabled" : "")">
-                            <a class="page-link" href="?page=@(curPage + 1)&pageSize=@Model.PageSize"><i class="fas fa-angle-right"></i></a>
+                            <a class="page-link" href="?@(Model.TypeParam)page=@(curPage + 1)&pageSize=@Model.PageSize"><i class="fas fa-angle-right"></i></a>
                         </li>
                         <li class="page-item @(curPage == totalPages ? "disabled" : "")">
-                            <a class="page-link" href="?page=@totalPages&pageSize=@Model.PageSize"><i class="fas fa-angles-right"></i></a>
+                            <a class="page-link" href="?@(Model.TypeParam)page=@totalPages&pageSize=@Model.PageSize"><i class="fas fa-angles-right"></i></a>
                         </li>
                     </ul>
                 </div>
