@@ -492,12 +492,12 @@ body.cms-saas-theme .card-outline.card-info {
 }
 
 /* ─── 6. Tables ─── */
-body.cms-saas-theme .table {
+body.cms-saas-theme :where(table).table {
     border-collapse: separate !important;
     border-spacing: 0 !important;
 }
 
-body.cms-saas-theme .table thead th {
+body.cms-saas-theme :where(table).table thead th {
     background: #f8fafc !important;
     border: none !important;
     color: #64748b;
@@ -508,7 +508,7 @@ body.cms-saas-theme .table thead th {
     padding: 12px 14px !important;
 }
 
-body.cms-saas-theme .table tbody td {
+body.cms-saas-theme :where(table).table tbody td {
     border: none !important;
     border-bottom: 1px solid #f1f5f9 !important;
     padding: 12px 14px !important;
@@ -528,13 +528,13 @@ body.cms-saas-theme .table-hover>tbody>tr:hover>* {
     transition: background-color var(--cms-transition);
 }
 
-body.cms-saas-theme .table .sortable {
+body.cms-saas-theme :where(table).table .sortable {
     cursor: pointer;
     user-select: none;
     transition: color var(--cms-transition);
 }
 
-body.cms-saas-theme .table .sortable:hover {
+body.cms-saas-theme :where(table).table .sortable:hover {
     color: var(--cms-sidebar-active);
 }
 
