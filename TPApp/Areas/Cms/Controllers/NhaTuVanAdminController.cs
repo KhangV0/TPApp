@@ -306,7 +306,7 @@ namespace TPApp.Areas.Cms.Controllers
                     item.StatusTitle = t;
                 item.LinhVuc = LinhVucHelper.ToNames(item.LinhVuc, linhVucDict);
                 var slug = ProductController.MakeURLFriendly(item.FullName);
-                item.PublicUrl = $"{baseUrl}/nha-tu-van/{slug}-{item.TuVanId}.html";
+                item.PublicUrl = $"{baseUrl}/chuyen-gia/{slug}-{item.TuVanId}.html";
             }
 
             return _excelExport.Export(items, $"NhaTuVan_{DateTime.Now:yyyyMMdd}");
