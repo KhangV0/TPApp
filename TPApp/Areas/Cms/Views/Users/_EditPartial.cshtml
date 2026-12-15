@@ -171,13 +171,14 @@
                 if (res && res.success) {
                     $item.find('.doc-review-status').html(badges[res.status]);
                     $item.find('.doc-review-note').text(res.note || '');
+                    toastr.success(res.status === 1 ? 'Đã duyệt hồ sơ.' : res.status === 2 ? 'Đã từ chối hồ sơ.' : 'Đã cập nhật trạng thái.');
                     d.resolve();
                 } else {
-                    alert((res && res.message) || 'Không thể cập nhật trạng thái hồ sơ.');
+                    toastr.error((res && res.message) || 'Không thể cập nhật trạng thái hồ sơ.');
                     d.reject();
                 }
             }).fail(function () {
-                alert('Lỗi kết nối khi duyệt hồ sơ.');
+                toastr.error('Lỗi kết nối khi duyệt hồ sơ.');
                 d.reject();
             });
             return d.promise();
@@ -192,7 +193,7 @@
                 note = prompt('Nhập lý do từ chối hồ sơ (người dùng sẽ thấy lý do này):', '');
                 if (note === null) return;
                 note = note.trim();
-                if (!note) { alert('Vui lòng nhập lý do từ chối.'); return; }
+                if (!note) { toastr.warning('Vui lòng nhập lý do từ chối.'); return; }
             }
             $item.find('.btn-review-doc').prop('disabled', true);
             reviewDoc($item, status, note).always(function () {
