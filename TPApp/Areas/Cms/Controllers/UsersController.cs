@@ -270,7 +270,7 @@ namespace TPApp.Areas.Cms.Controllers
                     .Where(r => r.UserId == id)
                     .Select(r => r.RoleId).ToListAsync(),
                 AccountTypeId = user.AccountTypeId,
-                VerificationDocs = await _context.UserVerificationDocs.Where(d => d.UserId == id).ToListAsync()
+                VerificationDocs = await _context.UserVerificationDocs.Where(d => d.UserId == id).OrderBy(d => d.DocType).ToListAsync()
             };
 
             await LoadFormLookups();
@@ -283,6 +283,8 @@ namespace TPApp.Areas.Cms.Controllers
         {
             if (!ModelState.IsValid)
             {
+                model.VerificationDocs = await _context.UserVerificationDocs
+                    .Where(d => d.UserId == model.UserId).OrderBy(d => d.DocType).ToListAsync();
                 await LoadFormLookups();
                 return PartialView("_EditPartial", model);
             }
@@ -325,6 +327,32 @@ namespace TPApp.Areas.Cms.Controllers
 
             await WriteLog(2, $"Update User: {user.UserName} (ID={model.UserId})");
             return Json(new { success = true, message = "Cập nhật người dùng thành công." });
+        }
+
+        // ─── REVIEW VERIFICATION DOC (Duyệt / Từ chối hồ sơ xác thực) ───
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReviewDoc(int docId, int status, string? note)
+        {
+            if (status != 0 && status != 1 && status != 2)
+                return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+
+            note = note?.Trim();
+            if (status == 2 && string.IsNullOrWhiteSpace(note))
+                return Json(new { success = false, message = "Vui lòng nhập lý do từ chối." });
+
+            var doc = await _context.UserVerificationDocs.FindAsync(docId);
+            if (doc == null)
+                return Json(new { success = false, message = "Không tìm thấy hồ sơ." });
+
+            doc.ReviewStatus = status;
+            doc.ReviewNote = status == 2 ? (note!.Length > 500 ? note[..500] : note) : null;
+            await _context.SaveChangesAsync();
+
+            var statusText = status == 1 ? "Duyệt" : status == 2 ? "Từ chối" : "Đặt lại chờ duyệt";
+            await WriteLog(2, $"Review VerificationDoc: {statusText} DocId={docId} (UserId={doc.UserId}, DocType={doc.DocType})");
+
+            return Json(new { success = true, status, note = doc.ReviewNote });
         }
 
         // ─── RESET PASSWORD ───

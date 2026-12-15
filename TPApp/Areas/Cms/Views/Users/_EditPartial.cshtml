@@ -72,7 +72,7 @@
                                               doc.DocType == 2 ? "CCCD (Mặt sau)" :
                                               doc.DocType == 3 ? "Giấy phép KD" : "Tài liệu khác";
                                 
-                                <div class="text-center" style="width: 120px;">
+                                <div class="text-center doc-review-item" data-doc-id="@doc.Id" style="width: 150px;">
                                     <a href="@doc.FilePath" target="_blank" title="@doc.FileName">
                                         @if (doc.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
                                         {
@@ -85,8 +85,36 @@
                                     </a>
                                     <div class="small mt-1 fw-semibold">@typeName</div>
                                     <div class="small text-muted">@doc.UploadedAt.ToString("dd/MM/yy")</div>
+                                    <div class="mt-1 doc-review-status">
+                                        @if (doc.ReviewStatus == 1)
+                                        {
+                                            <span class="badge bg-success">Đã duyệt</span>
+                                        }
+                                        else if (doc.ReviewStatus == 2)
+                                        {
+                                            <span class="badge bg-danger">Bị từ chối</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                        }
+                                    </div>
+                                    <div class="small text-danger doc-review-note" style="word-break: break-word;">@(doc.ReviewStatus == 2 ? doc.ReviewNote : "")</div>
+                                    <div class="btn-group btn-group-sm mt-1">
+                                        <button type="button" class="btn btn-outline-success btn-review-doc" data-status="1" title="Duyệt">
+                                            <i class="fas fa-check"></i> Duyệt
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-review-doc" data-status="2" title="Từ chối">
+                                            <i class="fas fa-ban"></i> Từ chối
+                                        </button>
+                                    </div>
                                 </div>
                             }
+                        </div>
+                        <div class="d-flex gap-2 mt-2 pt-2 border-top">
+                            <button type="button" class="btn btn-success btn-sm btn-review-all" data-status="1">
+                                <i class="fas fa-check-double"></i> Duyệt tất cả hồ sơ
+                            </button>
                         </div>
                     }
                     else
@@ -121,3 +149,65 @@
         <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Cập nhật</button>
     </div>
 </form>
+
+<script>
+    (function () {
+        var $form = $('#formEdit');
+        var reviewUrl = '@Url.Action("ReviewDoc", "Users", new { area = "Cms" })';
+        var badges = {
+            0: '<span class="badge bg-warning text-dark">Chờ duyệt</span>',
+            1: '<span class="badge bg-success">Đã duyệt</span>',
+            2: '<span class="badge bg-danger">Bị từ chối</span>'
+        };
+
+        function reviewDoc($item, status, note) {
+            var d = $.Deferred();
+            $.post(reviewUrl, {
+                docId: $item.data('doc-id'),
+                status: status,
+                note: note || '',
+                __RequestVerificationToken: $form.find('input[name="__RequestVerificationToken"]').val()
+            }).done(function (res) {
+                if (res && res.success) {
+                    $item.find('.doc-review-status').html(badges[res.status]);
+                    $item.find('.doc-review-note').text(res.note || '');
+                    d.resolve();
+                } else {
+                    alert((res && res.message) || 'Không thể cập nhật trạng thái hồ sơ.');
+                    d.reject();
+                }
+            }).fail(function () {
+                alert('Lỗi kết nối khi duyệt hồ sơ.');
+                d.reject();
+            });
+            return d.promise();
+        }
+
+        $form.find('.btn-review-doc').on('click', function () {
+            var $btn = $(this);
+            var $item = $btn.closest('.doc-review-item');
+            var status = parseInt($btn.data('status'), 10);
+            var note = '';
+            if (status === 2) {
+                note = prompt('Nhập lý do từ chối hồ sơ (người dùng sẽ thấy lý do này):', '');
+                if (note === null) return;
+                note = note.trim();
+                if (!note) { alert('Vui lòng nhập lý do từ chối.'); return; }
+            }
+            $item.find('.btn-review-doc').prop('disabled', true);
+            reviewDoc($item, status, note).always(function () {
+                $item.find('.btn-review-doc').prop('disabled', false);
+            });
+        });
+
+        $form.find('.btn-review-all').on('click', function () {
+            var $btn = $(this);
+            if (!confirm('Duyệt tất cả hồ sơ xác thực của người dùng này?')) return;
+            $btn.prop('disabled', true);
+            var calls = $form.find('.doc-review-item').map(function () {
+                return reviewDoc($(this), 1, '');
+            }).get();
+            $.when.apply($, calls).always(function () { $btn.prop('disabled', false); });
+        });
+    })();
+</script>

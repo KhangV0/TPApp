@@ -155,7 +155,8 @@ namespace TPApp.Services
                     FileName     = d.FileName,
                     FilePath     = d.FilePath,
                     UploadedAt   = d.UploadedAt,
-                    ReviewStatus = d.ReviewStatus
+                    ReviewStatus = d.ReviewStatus,
+                    ReviewNote   = d.ReviewNote
                 })
                 .ToListAsync();
         }

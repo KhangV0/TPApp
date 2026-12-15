@@ -44,5 +44,6 @@ namespace TPApp.ViewModel
         public string FilePath { get; set; } = null!;
         public DateTime UploadedAt { get; set; }
         public int ReviewStatus { get; set; }
+        public string? ReviewNote { get; set; }
     }
 }

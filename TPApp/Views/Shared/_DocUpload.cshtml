@@ -27,6 +27,12 @@
             <i class="fas fa-paperclip"></i> @doc.FileName
             <span class="ms-2">@doc.UploadedAt.ToString("dd/MM/yyyy HH:mm")</span>
         </div>
+        @if (doc.ReviewStatus == 2 && !string.IsNullOrWhiteSpace(doc.ReviewNote))
+        {
+            <div class="alert alert-danger py-1 px-2 small mb-2">
+                <i class="fas fa-exclamation-circle"></i> Lý do từ chối: @doc.ReviewNote. Vui lòng tải lên lại.
+            </div>
+        }
         @if (ext == ".pdf")
         {
             <a href="@doc.FilePath" target="_blank" class="btn btn-sm btn-outline-danger mb-2">
