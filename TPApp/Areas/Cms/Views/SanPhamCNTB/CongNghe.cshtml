@@ -11,6 +11,7 @@
 })
 
 @section Scripts {
+@await Html.PartialAsync("_PartnerScripts")
 <script>
 $(function(){
 
@@ -73,6 +74,7 @@ $(function(){
     // Search
     $('#searchForm').on('submit', function(e) { e.preventDefault(); loadList(1); });
     $('#btnSearch').on('click', function() { loadList(1); });
+    $('#listContainer').on('partner:reload', function(e, page) { loadList(page); });
     $('#btnReset').on('click', function() {
         $('#searchForm')[0].reset();
         $('#filterNcu').val('').trigger('change');

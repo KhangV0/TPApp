@@ -7,6 +7,7 @@
     var eDate = (DateTime?)ViewBag.EEffectiveDate;
     var keywords = (string?)ViewBag.Keywords ?? "";
     var itemName = (string?)ViewBag.ItemName ?? "";
+    var partner = (TPApp.Entities.PartnerListing?)ViewBag.Partner;
 }
 
 <form id="quickConfigForm">
@@ -15,6 +16,12 @@
         <i class="fas fa-tag me-1"></i> <strong>@itemName</strong>
     </div>
 
+    @if (partner?.DuplicateOfId != null)
+    {
+        <div class="alert alert-warning py-2 small">Tin này nghi trùng với tin ID @partner.DuplicateOfId đang xuất bản.</div>
+    }
+    @if (partner == null)
+    {
     <div class="mb-3">
         <label class="form-label fw-semibold small">Loại sản phẩm</label>
         <select name="productType" class="form-select form-select-sm">
@@ -24,6 +31,7 @@
         </select>
         <small class="text-muted">⚠ Thay đổi loại sẽ chuyển sản phẩm sang mục tương ứng.</small>
     </div>
+    }
 
     <div class="mb-3">
         <label class="form-label fw-semibold small">Trạng thái</label>

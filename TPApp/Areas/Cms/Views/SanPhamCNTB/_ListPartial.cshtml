@@ -8,6 +8,7 @@
     var sortDir = (string?)ViewBag.SortDir ?? "";
     var productType = (int)ViewBag.ProductType;
     var currentSiteId = (int)(ViewBag.CurrentSiteId ?? 1);
+    var partners = (Dictionary<int, TPApp.Entities.PartnerListing>)ViewBag.Partners;
 }
 
 @functions {
@@ -22,6 +23,10 @@
 }
 
 <span id="partialTotalCount" class="d-none">@totalCount</span>
+@if (ViewBag.PartnerOptions != null)
+{
+    @await Html.PartialAsync("_PartnerToolbar")
+}
 <div class="table-responsive">
     <table class="table table-hover table-striped table-bordered align-middle mb-0">
         <thead class="table-light">
@@ -79,12 +84,36 @@
                         var isDiffSite = p.SiteId.HasValue && p.SiteId.Value != currentSiteId;
                         var isPublished = p.StatusId == 3;
                         var canDelete = !isPublished && !isDiffSite;
+                        var partner = partners.GetValueOrDefault(p.ID);
                     }
+                    @if (partner != null)
+                    {
+                        <input type="checkbox" class="form-check-input chkPartner" value="@p.ID" />
+                    }
+                    else
+                    {
                         <input type="checkbox" class="form-check-input chkRow" value="@p.ID" @(canDelete ? "" : "disabled") />
+                    }
                     </td>
                     <td class="text-center">
                         <div class="btn-group btn-group-sm" role="group">
-                        @if (!isDiffSite)
+                        @if (partner != null)
+                        {
+                            @if (!isPublished && partner.RemovedAt == null)
+                            {
+                                <button type="button" class="btn btn-outline-success btn-sm btn-partner-status" data-id="@p.ID" data-status="3"
+                                        data-dup="@(partner.DuplicateOfId != null ? "true" : "false")" title="Xuất bản">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            }
+                            @if (p.StatusId != 4)
+                            {
+                                <button type="button" class="btn btn-outline-danger btn-sm btn-partner-status" data-id="@p.ID" data-status="4" title="Trả về">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            }
+                        }
+                        else if (!isDiffSite)
                         {
                             <a asp-action="Edit" asp-route-id="@p.ID" class="btn btn-outline-primary btn-sm" title="Sửa">
                                 <i class="fas fa-pen-to-square"></i>
@@ -96,7 +125,7 @@
                                 <i class="fas fa-pen-to-square"></i>
                             </button>
                         }
-                        @if (!isDiffSite)
+                        @if (!isDiffSite || partner != null)
                         {
                             <a href="#" class="btn btn-outline-warning btn-sm btn-config" data-id="@p.ID" title="Cấu hình">
                                 <i class="fas fa-gear"></i>
@@ -114,7 +143,7 @@
                                 <i class="fas fa-trash-can"></i>
                             </a>
                         }
-                        else
+                        else if (partner == null)
                         {
                             <button class="btn btn-outline-secondary btn-sm" disabled title="@(isPublished ? "Đang xuất bản" : "Thuộc sàn khác")">
                                 <i class="fas fa-lock"></i>
@@ -136,6 +165,18 @@
                     <td class="small text-muted">@p.Code</td>
                     <td>
                         <a asp-action="Detail" asp-route-id="@p.ID" class="fw-semibold text-decoration-none">@p.Name</a>
+                        @if (partner != null)
+                        {
+                            <div class="small text-muted">
+                                @partner.OrganizationName
+                                @if (partner.SourceUrl != null) { <a href="@partner.SourceUrl" target="_blank" rel="noopener">Tin gốc</a> }
+                            </div>
+                            @if (partner.DuplicateOfId != null)
+                            {
+                                <a asp-action="Detail" asp-route-id="@partner.DuplicateOfId" class="badge bg-warning text-dark">Nghi trùng tin ID @partner.DuplicateOfId</a>
+                            }
+                            @if (partner.RemovedAt != null) { <span class="badge bg-dark">Đã gỡ ở sàn nguồn</span> }
+                        }
                     </td>
                     @if (productType == 3)
                     {

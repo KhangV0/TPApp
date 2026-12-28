@@ -208,5 +208,9 @@ namespace TPApp.Data
         // Open Data API (bên thứ 3)
         public DbSet<ApiClient> ApiClients { get; set; } = null!;
         public DbSet<ApiRequestLog> ApiRequestLogs { get; set; } = null!;
+
+        // Nhận tin từ sàn đối tác (Sàn Cần Thơ)
+        public DbSet<PartnerListing> PartnerListings { get; set; } = null!;
+        public DbSet<PartnerSyncState> PartnerSyncStates { get; set; } = null!;
     }
 }

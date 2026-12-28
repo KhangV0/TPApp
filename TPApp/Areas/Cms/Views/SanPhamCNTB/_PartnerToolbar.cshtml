@@ -1,0 +1,29 @@
+@{
+    var options = (TPApp.Configuration.PartnerSyncOptions)ViewBag.PartnerOptions;
+    var state = (TPApp.Entities.PartnerSyncState?)ViewBag.PartnerState;
+    var error = (string?)ViewBag.PartnerConfigError;
+    var running = (bool)ViewBag.PartnerRunning;
+    string When(DateTime? d) => d?.ToString("dd/MM/yyyy HH:mm") ?? "chưa có";
+}
+<div class="p-3 border-bottom">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" class="btn btn-success btn-sm btn-partner-bulk" data-status="3"><i class="fas fa-check"></i> Xuất bản tin đã chọn</button>
+        <button type="button" class="btn btn-outline-danger btn-sm btn-partner-bulk" data-status="4"><i class="fas fa-times"></i> Trả về</button>
+        <span class="ms-auto"></span>
+        @if (running)
+        {
+            <span class="badge bg-info text-dark"><i class="fas fa-spinner fa-spin"></i> Đang lấy tin</span>
+        }
+        else if (error == null)
+        {
+            <button type="button" class="btn btn-outline-primary btn-sm btn-partner-sync" data-full="false"><i class="fas fa-sync"></i> Lấy phần thay đổi</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm btn-partner-sync" data-full="true"><i class="fas fa-cloud-download-alt"></i> Lấy lại toàn bộ</button>
+        }
+    </div>
+    <div class="small text-muted mt-2">
+        @options.SiteName &middot; Lịch hằng ngày: @(options.Enabled ? $"bật, từ {options.DailyHour} giờ" : "tắt") &middot;
+        Lấy tin thành công gần nhất: @When(state?.LastSuccessAt)
+        @if (state?.LastMessage != null) { <text>&middot; @state.LastMessage</text> }
+    </div>
+    @if (error != null) { <div class="alert alert-warning py-2 small mt-2 mb-0">@error</div> }
+</div>

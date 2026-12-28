@@ -71,9 +71,11 @@ namespace TPApp.Controllers.OpenApi
             return (await MapAsync(new List<SanPhamCNTB> { row }))[0];
         }
 
+        // Không chia sẻ lại tin nhận từ sàn đối tác, tránh lặp vòng giữa các sàn.
         private IQueryable<SanPhamCNTB> Published() =>
             _context.SanPhamCNTBs.AsNoTracking()
-                .Where(x => x.StatusId == PublishedStatus && x.LanguageId == LangId);
+                .Where(x => x.StatusId == PublishedStatus && x.LanguageId == LangId
+                            && !_context.PartnerListings.Any(l => l.SanPhamId == x.ID));
 
         private async Task<IReadOnlyList<TechnologyDto>> MapAsync(List<SanPhamCNTB> rows)
         {

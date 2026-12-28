@@ -1,0 +1,40 @@
+@* Duyệt tin nhận từ sàn đối tác — dùng chung cho 3 trang danh sách *@
+<script>
+$(function () {
+    function post(url, data) {
+        data.__RequestVerificationToken = $('input[name="__RequestVerificationToken"]').val();
+        $.ajax({ url: url, method: 'POST', data: data, traditional: true }).done(function (r) {
+            if (!r.success) { toastr.error(r.message); return; }
+            toastr.success(r.message);
+            var page = $('#listContainer .page-item.active .ajax-page').data('page') || 1;
+            $('#listContainer').trigger('partner:reload', [page]);
+        }).fail(function () { toastr.error('Lỗi kết nối máy chủ!'); });
+    }
+
+    function setStatus(ids, status, isDuplicate) {
+        if (!ids.length) { toastr.warning('Chưa chọn tin nào.'); return; }
+        Swal.fire({
+            title: (status === 3 ? 'Xuất bản ' : 'Trả về ') + ids.length + ' tin?',
+            text: status !== 3 ? 'Tin sẽ không hiển thị trên website.'
+                : isDuplicate ? 'Tin này nghi trùng với tin đang có trên sàn. Vẫn xuất bản?'
+                : ids.length > 1 ? 'Các tin nghi trùng hoặc đã gỡ ở sàn nguồn sẽ được bỏ qua.' : 'Tin sẽ hiển thị trên website.',
+            icon: 'question', showCancelButton: true, confirmButtonText: 'Đồng ý', cancelButtonText: 'Hủy'
+        }).then(function (r) {
+            if (r.isConfirmed) post('@Url.Action("SetPartnerStatus", "SanPhamCNTB", new { area = "Cms" })',
+                { ids: ids, statusId: status, allowDuplicate: !!isDuplicate });
+        });
+    }
+
+    $(document).on('change', '#chkAll', function () { $('.chkPartner').prop('checked', this.checked); });
+    $(document).on('click', '.btn-partner-status', function () {
+        setStatus([$(this).data('id')], $(this).data('status'), $(this).data('dup') === true);
+    });
+    $(document).on('click', '.btn-partner-bulk', function () {
+        setStatus($('.chkPartner:checked').map(function () { return this.value; }).get(), $(this).data('status'), false);
+    });
+    $(document).on('click', '.btn-partner-sync', function () {
+        $('.btn-partner-sync').prop('disabled', true);
+        post('@Url.Action("SyncPartner", "SanPhamCNTB", new { area = "Cms" })', { full: $(this).data('full') });
+    });
+});
+</script>

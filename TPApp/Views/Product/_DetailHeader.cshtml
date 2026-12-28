@@ -70,11 +70,37 @@
 
 
 
-        <div class="d-flex gap-2 mt-3 flex-wrap">
-            <a href="/TechTransfer/Create?fromId=@Model.Product.ID&typeData=1" class="btn btn-primary btn-sm">
-                <i class="fa fa-file-signature me-1"></i> Liên hệ báo giá
-            </a>
-        </div>
+        @if (Model.PartnerSource != null)
+        {
+            @* Tin của sàn đối tác: liên hệ tại sàn gốc, chưa chuyển yêu cầu của khách giữa hai sàn *@
+            @if (!string.IsNullOrEmpty(Model.PartnerSource.OrganizationName))
+            {
+                <p class="mb-2">
+                    <i class="fa fa-building me-1 text-secondary"></i>
+                    <strong>Nhà cung ứng:</strong> @Model.PartnerSource.OrganizationName
+                </p>
+            }
+            <p class="mb-2">
+                <i class="fa fa-share-alt me-1 text-secondary"></i>
+                <strong>Nguồn:</strong> Sàn @(Model.PartnerSiteName ?? "đối tác")
+            </p>
+            @if (!string.IsNullOrEmpty(Model.PartnerSource.SourceUrl))
+            {
+                <div class="d-flex gap-2 mt-3 flex-wrap">
+                    <a href="@Model.PartnerSource.SourceUrl" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                        <i class="fa fa-external-link me-1"></i> Xem và liên hệ tại sàn gốc
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="d-flex gap-2 mt-3 flex-wrap">
+                <a href="/TechTransfer/Create?fromId=@Model.Product.ID&typeData=1" class="btn btn-primary btn-sm">
+                    <i class="fa fa-file-signature me-1"></i> Liên hệ báo giá
+                </a>
+            </div>
+        }
     </div>
 </div>
 

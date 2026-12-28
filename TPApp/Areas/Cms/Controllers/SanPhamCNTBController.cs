@@ -5,12 +5,16 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using TPApp.Areas.Cms.Models;
+using TPApp.BackgroundServices;
+using TPApp.Configuration;
 using TPApp.Controllers;
 using TPApp.Data;
 using TPApp.Entities;
 using TPApp.Interfaces;
 using TPApp.Services;
+using TPApp.Services.PartnerSync;
 using TPApp.Filters;
 
 namespace TPApp.Areas.Cms.Controllers
@@ -332,6 +336,8 @@ namespace TPApp.Areas.Cms.Controllers
                 .OrderBy(s => s.SiteId)
                 .ToListAsync();
 
+            await LoadPartnerInfoAsync(items, siteId);
+
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
                 return PartialView("_ListPartial", items);
 
@@ -628,8 +634,10 @@ namespace TPApp.Areas.Cms.Controllers
             var p = await _context.SanPhamCNTBs.FindAsync(id);
             if (p == null) return NotFound();
 
-            if (p.SiteId.HasValue && p.SiteId.Value != GetSiteId())
+            var partner = await _context.PartnerListings.AsNoTracking().FirstOrDefaultAsync(x => x.SanPhamId == id);
+            if (partner == null && p.SiteId.HasValue && p.SiteId.Value != GetSiteId())
                 return BadRequest("Không thể cấu hình sản phẩm thuộc sàn khác.");
+            ViewBag.Partner = partner;
 
             ViewBag.ItemId = p.ID;
             ViewBag.ItemName = p.Name;
@@ -655,8 +663,12 @@ namespace TPApp.Areas.Cms.Controllers
             if (entity == null)
                 return Json(new { success = false, message = "Không tìm thấy sản phẩm." });
 
-            if (entity.SiteId.HasValue && entity.SiteId.Value != GetSiteId())
+            // Tin nhận từ sàn đối tác: duyệt tại đây, nhưng nội dung và loại theo sàn nguồn.
+            var partner = await _context.PartnerListings.AsNoTracking().FirstOrDefaultAsync(x => x.SanPhamId == id);
+            if (partner == null && entity.SiteId.HasValue && entity.SiteId.Value != GetSiteId())
                 return Json(new { success = false, message = "Không thể cấu hình sản phẩm thuộc sàn khác." });
+            if (partner?.RemovedAt != null && statusId == PublishedStatusId)
+                return Json(new { success = false, message = "Không thể xuất bản: tin đã gỡ ở sàn nguồn." });
 
             // FIX: Validate statusId exists in Status table
             if (statusId.HasValue)
@@ -675,7 +687,7 @@ namespace TPApp.Areas.Cms.Controllers
             }
 
             entity.StatusId = statusId;
-            if (productType.HasValue && productType.Value is TypeCongNghe or TypeThietBi or TypeSanPhamTriTue)
+            if (partner == null && productType is TypeCongNghe or TypeThietBi or TypeSanPhamTriTue)
                 entity.ProductType = productType.Value;
             entity.bEffectiveDate = bEffectiveDate;
             entity.eEffectiveDate = eEffectiveDate;
@@ -684,10 +696,87 @@ namespace TPApp.Areas.Cms.Controllers
             entity.Modifier = User.Identity?.Name;
 
             await _context.SaveChangesAsync();
-            await SyncNormalizedAsync(_context, entity.ID);
+            // Danh mục của tin đối tác do PartnerSyncService quy đổi và ghi sẵn.
+            if (partner == null) await SyncNormalizedAsync(_context, entity.ID);
             await WriteLog(2, $"QuickConfig SanPhamCNTB: {entity.Name} (ID={id})");
 
             return Json(new { success = true, message = "Đã cập nhật cấu hình thành công." });
+        }
+
+        // ─────────────────────────────────────────
+        // TIN NHẬN TỪ SÀN ĐỐI TÁC (Sàn Cần Thơ)
+        // ─────────────────────────────────────────
+        private const int PublishedStatusId = 3;
+        private const int ReturnedStatusId = 4;
+
+        /// <summary>Thông tin nguồn, nghi trùng của các tin trên trang; và trạng thái đồng bộ khi đang lọc sàn đối tác.</summary>
+        private async Task LoadPartnerInfoAsync(List<SanPhamCNTBListItem> items, int? siteId)
+        {
+            var ids = items.Select(x => x.ID).ToList();
+            ViewBag.Partners = await _context.PartnerListings.AsNoTracking()
+                .Where(x => ids.Contains(x.SanPhamId))
+                .ToDictionaryAsync(x => x.SanPhamId);
+
+            var options = HttpContext.RequestServices.GetRequiredService<IOptionsSnapshot<PartnerSyncOptions>>().Value;
+            if (siteId != options.SiteId || siteId == GetSiteId()) return;
+            ViewBag.PartnerOptions = options;
+            ViewBag.PartnerConfigError = options.Validate(GetSiteId());
+            ViewBag.PartnerRunning = HttpContext.RequestServices.GetRequiredService<PartnerSyncTrigger>().IsBusy;
+            ViewBag.PartnerState = await _context.PartnerSyncStates.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.SiteId == options.SiteId);
+        }
+
+        /// <summary>Xuất bản / trả về một hoặc nhiều tin đối tác.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetPartnerStatus(List<int> ids, int statusId, bool allowDuplicate = false)
+        {
+            if (ids.Count == 0)
+                return Json(new { success = false, message = "Chưa chọn tin nào." });
+            if (statusId is not (PublishedStatusId or ReturnedStatusId))
+                return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+
+            var listings = await _context.PartnerListings.Include(x => x.SanPham)
+                .Where(x => ids.Contains(x.SanPhamId)).ToListAsync();
+            var ready = statusId == PublishedStatusId
+                ? listings.Where(x => x.RemovedAt == null && (x.DuplicateOfId == null || allowDuplicate)).ToList()
+                : listings;
+            var now = DateTime.Now;
+            foreach (var p in ready.Select(x => x.SanPham))
+            {
+                p.StatusId = statusId;
+                p.Modified = now;
+                p.Modifier = User.Identity?.Name;
+                if (statusId != PublishedStatusId) continue;
+                p.PublishedDate ??= now;
+                p.bEffectiveDate ??= now;
+            }
+            await _context.SaveChangesAsync();
+
+            var skipped = listings.Count - ready.Count;
+            if (ready.Count > 0)
+                await WriteLog(2, $"Tin sàn đối tác -> StatusId={statusId}: {string.Join(", ", ready.Select(x => x.SanPham.Code))}");
+            return Json(new
+            {
+                success = ready.Count > 0,
+                message = $"Đã cập nhật {ready.Count} tin."
+                    + (skipped > 0 ? $" Bỏ qua {skipped} tin nghi trùng hoặc đã gỡ ở sàn nguồn." : ""),
+            });
+        }
+
+        /// <summary>Lấy tin ngay, chạy nền trong PartnerSyncWorker.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SyncPartner(bool full = false)
+        {
+            var error = HttpContext.RequestServices.GetRequiredService<PartnerSyncService>().ConfigurationError;
+            if (error != null)
+                return Json(new { success = false, message = error });
+            if (!HttpContext.RequestServices.GetRequiredService<PartnerSyncTrigger>().TryRequest(full))
+                return Json(new { success = false, message = "Đang lấy tin, vui lòng chờ lần chạy này xong." });
+
+            await WriteLog(2, $"Lấy tin sàn đối tác ({(full ? "toàn bộ" : "phần thay đổi")})");
+            return Json(new { success = true, message = "Đã bắt đầu lấy tin. Bấm Tìm kiếm sau ít phút để xem kết quả." });
         }
 
         // ─────────────────────────────────────────

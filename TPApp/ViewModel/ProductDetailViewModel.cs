@@ -31,6 +31,10 @@ namespace TPApp.ViewModel
         public string YoutubeEmbedUrl { get; set; }
         public string VideoFileUrl { get; set; }
 
+        // Tin nhận từ sàn đối tác (null = tin của site chính)
+        public PartnerListing? PartnerSource { get; set; }
+        public string? PartnerSiteName { get; set; }
+
         // UI flags
         public int TypeId { get; set; }
     }

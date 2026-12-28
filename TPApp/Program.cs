@@ -146,6 +146,15 @@ builder.Services.AddScoped<TPApp.Interfaces.ICntbMasterService, TPApp.Services.C
 // --- Open Data API (/api/v1) cho bên thứ 3: Basic auth riêng, rate limit, log, Swagger (/api/docs) ---
 TPApp.Services.OpenApi.OpenApiSetup.AddOpenDataApi(builder.Services, builder.Configuration);
 
+// --- Nhận tin từ sàn đối tác (Sàn Cần Thơ) — mặc định tắt lịch tự động ---
+builder.Services.Configure<TPApp.Configuration.PartnerSyncOptions>(builder.Configuration.GetSection(TPApp.Configuration.PartnerSyncOptions.SectionName));
+builder.Services.AddHttpClient(TPApp.Services.PartnerSync.PartnerApiClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(60))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<TPApp.Services.PartnerSync.PartnerApiClient>();
+builder.Services.AddScoped<TPApp.Services.PartnerSync.PartnerSyncService>();
+builder.Services.AddSingleton<TPApp.BackgroundServices.PartnerSyncTrigger>();
+builder.Services.AddHostedService<TPApp.BackgroundServices.PartnerSyncWorker>();
+
 // --- Services ---
 builder.Services.AddScoped<TPApp.Services.IExcelExportService, TPApp.Services.ExcelExportService>();
 builder.Services.AddScoped<TPApp.Interfaces.IProductService, TPApp.Services.ProductService>();

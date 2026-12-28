@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -173,6 +174,13 @@ namespace TPApp.Controllers
 
             MapSupplier(model, product);
             MapVideo(model, product);
+
+            model.PartnerSource = await _context.PartnerListings.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.SanPhamId == id);
+            if (model.PartnerSource != null)
+                model.PartnerSiteName = await _context.RootSites.AsNoTracking()
+                    .Where(x => x.SiteId == model.PartnerSource.SiteId)
+                    .Select(x => x.SiteName).FirstOrDefaultAsync();
 
             return View(model);
         }
