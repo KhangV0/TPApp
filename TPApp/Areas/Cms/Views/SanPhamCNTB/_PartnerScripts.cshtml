@@ -32,9 +32,5 @@ $(function () {
     $(document).on('click', '.btn-partner-bulk', function () {
         setStatus($('.chkPartner:checked').map(function () { return this.value; }).get(), $(this).data('status'), false);
     });
-    $(document).on('click', '.btn-partner-sync', function () {
-        $('.btn-partner-sync').prop('disabled', true);
-        post('@Url.Action("SyncPartner", "SanPhamCNTB", new { area = "Cms" })', { full: $(this).data('full') });
-    });
 });
 </script>

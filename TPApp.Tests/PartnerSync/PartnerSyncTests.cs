@@ -251,6 +251,23 @@ namespace TPApp.Tests.PartnerSync
         }
 
         [Fact]
+        public async Task DeletedListing_IsNotFetchedAgain()
+        {
+            await using (var db = Db())
+            {
+                db.PartnerDeletedListings.Add(new PartnerDeletedListing { SiteId = PartnerSite, SourceId = 1, DeletedAt = DateTime.Now });
+                await db.SaveChangesAsync();
+            }
+            _api.Items.Add(Dto(1, "Đã xóa"));
+            _api.Items.Add(Dto(2, "Còn lại"));
+
+            Assert.Equal(1, (await RunAsync(full: true)).Added);
+
+            await using var check = Db();
+            Assert.Equal(2, (await check.PartnerListings.SingleAsync()).SourceId);
+        }
+
+        [Fact]
         public async Task TooManyRequests_IsRetried()
         {
             _api.TooManyRequestsOnce = true;

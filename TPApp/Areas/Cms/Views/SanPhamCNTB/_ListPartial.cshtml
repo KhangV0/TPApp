@@ -23,7 +23,7 @@
 }
 
 <span id="partialTotalCount" class="d-none">@totalCount</span>
-@if (ViewBag.PartnerOptions != null)
+@if (ViewBag.ShowPartnerToolbar == true)
 {
     @await Html.PartialAsync("_PartnerToolbar")
 }

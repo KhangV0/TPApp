@@ -1,0 +1,217 @@
+@using TPApp.Services.OpenApi
+@model TPApp.Areas.Cms.Controllers.PartnerSyncAdminController.IndexViewModel
+@{
+    ViewData["Title"] = "Nhận tin từ sàn đối tác";
+    Layout = "~/Areas/Cms/Views/Shared/_LayoutAdminLTE.cshtml";
+    var o = Model.Options;
+    string When(DateTime? d) => d?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa có";
+}
+@Html.AntiForgeryToken()
+
+@if (Model.ConfigurationError != null)
+{
+    <div class="alert alert-warning">@Model.ConfigurationError</div>
+}
+else if (Model.State?.LastMessage?.StartsWith("Lỗi:") == true)
+{
+    <div class="alert alert-danger">Lần lấy tin gần nhất bị lỗi. @Model.State.LastMessage</div>
+}
+
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <h3 class="card-title mb-0"><i class="fas fa-cloud-download-alt me-1"></i> @o.SiteName</h3>
+        <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="collapse" data-bs-target="#syncInfo"
+                aria-expanded="false" aria-controls="syncInfo" title="Thông tin lấy tin" aria-label="Thông tin lấy tin"><i class="fas fa-circle-info"></i></button>
+        <div class="ms-auto d-flex gap-2">
+            @if (Model.IsRunning)
+            {
+                <span class="badge bg-info text-dark"><i class="fas fa-spinner fa-spin"></i> Đang lấy tin</span>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary btn-sm btn-sync" data-full="false" disabled="@(Model.ConfigurationError != null)"><i class="fas fa-sync"></i> Lấy phần thay đổi</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-sync" data-full="true" disabled="@(Model.ConfigurationError != null)"><i class="fas fa-cloud-download-alt"></i> Lấy lại toàn bộ</button>
+            }
+        </div>
+    </div>
+    <div class="collapse" id="syncInfo">
+        <div class="card-body py-2">
+            <table class="table table-sm mb-0">
+                <tr><th width="220">Địa chỉ API</th><td class="text-break">@o.BaseUrl</td></tr>
+                <tr><th>Tự động lấy tin hằng ngày</th><td>@(o.Enabled ? $"Bật, từ {o.DailyHour} giờ" : "Tắt")</td></tr>
+                <tr><th>Lấy tin thành công gần nhất</th><td>@When(Model.State?.LastSuccessAt)</td></tr>
+                <tr><th>Kết quả lần gần nhất</th><td>@(Model.State?.LastMessage ?? "Chưa có")</td></tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card card-outline card-info shadow-sm">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-list me-1"></i> Tin đã nhận <span class="badge bg-info">@Model.TotalCount.ToString("N0")</span></h3></div>
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center mb-3">
+            <div class="col-md-4">
+                <input name="keyword" value="@Model.Keyword" class="form-control form-control-sm" placeholder="Tên, mã tin, nhà cung ứng..." aria-label="Từ khóa" />
+            </div>
+            <div class="col-auto">
+                <select name="productType" class="form-select form-select-sm" aria-label="Loại">
+                    <option value="">Mọi loại</option>
+                    @for (var t = 1; t <= 3; t++)
+                    {
+                        <option value="@t" selected="@(Model.ProductType == t)">@OpenDataLookupService.ProductTypeName(t)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <select name="statusId" class="form-select form-select-sm" style="min-width:180px" aria-label="Trạng thái">
+                    <option value="">Mọi trạng thái</option>
+                    @foreach (var s in Model.Statuses)
+                    {
+                        <option value="@s.Key" selected="@(Model.StatusId == s.Key)">@s.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <select name="flag" class="form-select form-select-sm" aria-label="Lưu ý">
+                    <option value="">Mọi tin</option>
+                    <option value="dup" selected="@(Model.Flag == "dup")">Nghi trùng</option>
+                    <option value="removed" selected="@(Model.Flag == "removed")">Đã gỡ ở sàn nguồn</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> Tìm kiếm</button>
+                <a href="@Url.Action("Index", "PartnerSyncAdmin", new { area = "Cms" })" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+            </div>
+        </form>
+
+        <button type="button" class="btn btn-success btn-sm mb-2 btn-partner-bulk" data-status="3"><i class="fas fa-check"></i> Xuất bản tin đã chọn</button>
+        <button type="button" class="btn btn-outline-danger btn-sm mb-2" id="btnDeleteSelected"><i class="fas fa-trash-can"></i> Xóa tin đã chọn</button>
+
+        <div id="listContainer" class="table-responsive">
+            <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="40" class="text-center"><input type="checkbox" class="form-check-input" id="chkAll" aria-label="Chọn tất cả" /></th>
+                        <th width="110">Mã tin</th>
+                        <th>Tên</th>
+                        <th width="130">Loại</th>
+                        <th>Nhà cung ứng</th>
+                        <th width="140">Cập nhật ở nguồn</th>
+                        <th width="110" class="text-center">Trạng thái</th>
+                        <th width="230" class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Không có tin nào.</td></tr>
+                    }
+                    @foreach (var x in Model.Items)
+                    {
+                        var p = x.SanPham;
+                        var canPublish = p.StatusId != 3 && x.RemovedAt == null;
+                        var badge = p.StatusId switch { 3 => "bg-success", 2 => "bg-info", 1 => "bg-warning", 4 => "bg-danger", _ => "bg-secondary" };
+                        <tr>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input chkPartner" value="@p.ID" aria-label="Chọn @p.Code" />
+                            </td>
+                            <td class="small text-muted text-nowrap">@p.Code</td>
+                            <td>
+                                @p.Name
+                                @if (x.DuplicateOfId != null) { <div><span class="badge bg-warning text-dark">Nghi trùng tin ID @x.DuplicateOfId</span></div> }
+                                @if (x.RemovedAt != null) { <div><span class="badge bg-dark">Đã gỡ ở sàn nguồn</span></div> }
+                            </td>
+                            <td>@OpenDataLookupService.ProductTypeName(p.ProductType)</td>
+                            <td>@x.OrganizationName</td>
+                            <td class="small">@When(x.SourceUpdated)</td>
+                            <td class="text-center"><span class="badge @badge">@Model.Statuses.GetValueOrDefault(p.StatusId ?? 0, "—")</span></td>
+                            <td class="text-center text-nowrap">
+                                <button type="button" class="btn btn-outline-primary btn-sm btn-preview" data-id="@p.ID"><i class="fas fa-eye"></i> Xem</button>
+                                @if (canPublish)
+                                {
+                                    <button type="button" class="btn btn-outline-success btn-sm btn-partner-status" data-id="@p.ID" data-status="3"
+                                            data-dup="@(x.DuplicateOfId != null ? "true" : "false")"><i class="fas fa-check"></i> Xuất bản</button>
+                                }
+                                <button type="button" class="btn btn-outline-danger btn-sm btn-partner-delete" data-id="@p.ID"
+                                        title="Xóa" aria-label="Xóa @p.Code"><i class="fas fa-trash-can"></i></button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <ul class="pagination pagination-sm mt-3 mb-0 justify-content-end">
+                @for (var i = Math.Max(1, Model.Page - 5); i <= Math.Min(Model.TotalPages, Model.Page + 5); i++)
+                {
+                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                        <a class="page-link" href="@Url.Action("Index", "PartnerSyncAdmin", new { area = "Cms", page = i, keyword = Model.Keyword, productType = Model.ProductType, statusId = Model.StatusId, flag = Model.Flag })">@i</a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="modalPreview" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nội dung tin</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body" id="previewBody"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("~/Areas/Cms/Views/SanPhamCNTB/_PartnerScripts.cshtml")
+    <script>
+        $(function () {
+            $('#listContainer').on('partner:reload', function () { setTimeout(function () { location.reload(); }, 1200); });
+            function deleteListings(ids) {
+                if (!ids.length) { toastr.warning('Chưa chọn tin nào.'); return; }
+                Swal.fire({
+                    title: 'Xóa ' + ids.length + ' tin?',
+                    text: 'Tin sẽ bị xóa hẳn khỏi sàn, kể cả tin đang xuất bản, và không được lấy về lại ở các lần sau.',
+                    icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33',
+                    confirmButtonText: 'Xóa', cancelButtonText: 'Hủy'
+                }).then(function (r) {
+                    if (!r.isConfirmed) return;
+                    $.ajax({
+                        url: '@Url.Action("DeletePartner", "SanPhamCNTB", new { area = "Cms" })', method: 'POST', traditional: true,
+                        data: { ids: ids, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() }
+                    }).done(function (res) {
+                        if (!res.success) { toastr.error(res.message); return; }
+                        toastr.success(res.message);
+                        $('#listContainer').trigger('partner:reload');
+                    }).fail(function () { toastr.error('Lỗi kết nối máy chủ!'); });
+                });
+            }
+            $('.btn-partner-delete').on('click', function () { deleteListings([$(this).data('id')]); });
+            $('#btnDeleteSelected').on('click', function () {
+                deleteListings($('.chkPartner:checked').map(function () { return this.value; }).get());
+            });
+            $('.btn-preview').on('click', function () {
+                $('#previewBody').load('@Url.Action("Preview", "PartnerSyncAdmin", new { area = "Cms" })?id=' + $(this).data('id'), function (_, status) {
+                    if (status === 'error') { toastr.error('Không tải được nội dung tin.'); return; }
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPreview')).show();
+                });
+            });
+            $('.btn-sync').on('click', function () {
+                var buttons = $('.btn-sync').prop('disabled', true);
+                $.post('@Url.Action("SyncNow", "PartnerSyncAdmin", new { area = "Cms" })', {
+                    full: $(this).data('full'),
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }).done(function (r) {
+                    if (!r.success) { toastr.error(r.message); buttons.prop('disabled', false); return; }
+                    toastr.success(r.message);
+                    setTimeout(function () { location.reload(); }, 2500);
+                }).fail(function () { toastr.error('Lỗi kết nối máy chủ!'); buttons.prop('disabled', false); });
+            });
+        });
+    </script>
+}

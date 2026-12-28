@@ -7,14 +7,12 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TPApp.Areas.Cms.Models;
-using TPApp.BackgroundServices;
 using TPApp.Configuration;
 using TPApp.Controllers;
 using TPApp.Data;
 using TPApp.Entities;
 using TPApp.Interfaces;
 using TPApp.Services;
-using TPApp.Services.PartnerSync;
 using TPApp.Filters;
 
 namespace TPApp.Areas.Cms.Controllers
@@ -601,19 +599,7 @@ namespace TPApp.Areas.Cms.Controllers
 
             try
             {
-                // Remove ALL FK-linked child records
-                await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBCategory WHERE SanPhamCNTBId = {0}", id);
-                await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBMedia WHERE SanPhamCNTBId = {0}", id);
-                await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBPrice WHERE SanPhamCNTBId = {0}", id);
-                await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBIP WHERE SanPhamCNTBId = {0}", id);
-                await _context.Database.ExecuteSqlRawAsync(
-                    "DELETE FROM SanPhamEmbeddings WHERE SanPhamId = {0}", id);
-
-                // Remove related images
-                var images = _context.VSImages.Where(i => i.ContentId == id && i.FunctionId == 2);
-                _context.VSImages.RemoveRange(images);
-
-                _context.SanPhamCNTBs.Remove(entity);
+                await RemoveProductAsync(entity);
                 await _context.SaveChangesAsync();
 
                 await WriteLog(3, $"Delete SanPhamCNTB: {entity.Name} (ID={id})");
@@ -709,7 +695,65 @@ namespace TPApp.Areas.Cms.Controllers
         private const int PublishedStatusId = 3;
         private const int ReturnedStatusId = 4;
 
-        /// <summary>Thông tin nguồn, nghi trùng của các tin trên trang; và trạng thái đồng bộ khi đang lọc sàn đối tác.</summary>
+        /// <summary>Xóa tin đối tác và ghi nhớ ID gốc để lần đồng bộ sau không lấy về lại.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeletePartner(List<int> ids)
+        {
+            if (ids.Count == 0)
+                return Json(new { success = false, message = "Chưa chọn tin nào." });
+
+            var listings = await _context.PartnerListings.Include(x => x.SanPham)
+                .Where(x => ids.Contains(x.SanPhamId)).ToListAsync();
+            if (listings.Count == 0)
+                return Json(new { success = false, message = "Không tìm thấy tin." });
+
+            var codes = string.Join(", ", listings.Select(x => x.SanPham.Code));
+            try
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                foreach (var x in listings)
+                {
+                    _context.PartnerDeletedListings.Add(new PartnerDeletedListing
+                    {
+                        SiteId = x.SiteId,
+                        SourceId = x.SourceId,
+                        Name = x.SanPham.Name,
+                        DeletedAt = DateTime.Now,
+                        DeletedBy = User.Identity?.Name,
+                    });
+                    _context.PartnerListings.Remove(x);
+                    await RemoveProductAsync(x.SanPham);
+                }
+                await _context.SaveChangesAsync();
+                await WriteLog(3, $"Xóa tin sàn đối tác: {codes}");
+                await transaction.CommitAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                return Json(new { success = false, message = "Lỗi khi xóa: " + ex.GetBaseException().Message });
+            }
+            return Json(new { success = true, message = $"Đã xóa {listings.Count} tin." });
+        }
+
+        /// <summary>Xóa sản phẩm cùng các bản ghi con; nơi gọi tự SaveChanges.</summary>
+        private async Task RemoveProductAsync(SanPhamCNTB entity)
+        {
+            var id = entity.ID;
+
+            // Remove ALL FK-linked child records
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBCategory WHERE SanPhamCNTBId = {0}", id);
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBMedia WHERE SanPhamCNTBId = {0}", id);
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBPrice WHERE SanPhamCNTBId = {0}", id);
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamCNTBIP WHERE SanPhamCNTBId = {0}", id);
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM SanPhamEmbeddings WHERE SanPhamId = {0}", id);
+
+            // Remove related images
+            _context.VSImages.RemoveRange(_context.VSImages.Where(i => i.ContentId == id && i.FunctionId == 2));
+            _context.SanPhamCNTBs.Remove(entity);
+        }
+
+        /// <summary>Thông tin nguồn, nghi trùng của các tin trên trang; hiện thanh duyệt khi đang lọc sàn đối tác.</summary>
         private async Task LoadPartnerInfoAsync(List<SanPhamCNTBListItem> items, int? siteId)
         {
             var ids = items.Select(x => x.ID).ToList();
@@ -718,12 +762,7 @@ namespace TPApp.Areas.Cms.Controllers
                 .ToDictionaryAsync(x => x.SanPhamId);
 
             var options = HttpContext.RequestServices.GetRequiredService<IOptionsSnapshot<PartnerSyncOptions>>().Value;
-            if (siteId != options.SiteId || siteId == GetSiteId()) return;
-            ViewBag.PartnerOptions = options;
-            ViewBag.PartnerConfigError = options.Validate(GetSiteId());
-            ViewBag.PartnerRunning = HttpContext.RequestServices.GetRequiredService<PartnerSyncTrigger>().IsBusy;
-            ViewBag.PartnerState = await _context.PartnerSyncStates.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.SiteId == options.SiteId);
+            ViewBag.ShowPartnerToolbar = siteId == options.SiteId && siteId != GetSiteId();
         }
 
         /// <summary>Xuất bản / trả về một hoặc nhiều tin đối tác.</summary>
@@ -762,21 +801,6 @@ namespace TPApp.Areas.Cms.Controllers
                 message = $"Đã cập nhật {ready.Count} tin."
                     + (skipped > 0 ? $" Bỏ qua {skipped} tin nghi trùng hoặc đã gỡ ở sàn nguồn." : ""),
             });
-        }
-
-        /// <summary>Lấy tin ngay, chạy nền trong PartnerSyncWorker.</summary>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SyncPartner(bool full = false)
-        {
-            var error = HttpContext.RequestServices.GetRequiredService<PartnerSyncService>().ConfigurationError;
-            if (error != null)
-                return Json(new { success = false, message = error });
-            if (!HttpContext.RequestServices.GetRequiredService<PartnerSyncTrigger>().TryRequest(full))
-                return Json(new { success = false, message = "Đang lấy tin, vui lòng chờ lần chạy này xong." });
-
-            await WriteLog(2, $"Lấy tin sàn đối tác ({(full ? "toàn bộ" : "phần thay đổi")})");
-            return Json(new { success = true, message = "Đã bắt đầu lấy tin. Bấm Tìm kiếm sau ít phút để xem kết quả." });
         }
 
         // ─────────────────────────────────────────

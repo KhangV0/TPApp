@@ -153,9 +153,15 @@ namespace TPApp.Services.PartnerSync
             // Lọc lại theo loại, phòng khi sàn nguồn bỏ qua tham số type.
             var items = rows.Where(x => ProductTypes.Contains(x.ProductType) && !string.IsNullOrWhiteSpace(x.Name))
                 .GroupBy(x => x.Id).Select(g => g.Last()).ToList();
+            var ids = items.Select(x => x.Id).ToList();
+
+            // Tin cán bộ đã xóa trong CMS thì không lấy về lại.
+            var deleted = await _context.PartnerDeletedListings.AsNoTracking()
+                .Where(x => x.SiteId == _options.SiteId && ids.Contains(x.SourceId))
+                .Select(x => x.SourceId).ToListAsync(ct);
+            items.RemoveAll(x => deleted.Contains(x.Id));
             if (items.Count == 0) return;
 
-            var ids = items.Select(x => x.Id).ToList();
             var existing = await _context.PartnerListings.Include(x => x.SanPham)
                 .Where(x => x.SiteId == _options.SiteId && ids.Contains(x.SourceId))
                 .ToDictionaryAsync(x => x.SourceId, ct);

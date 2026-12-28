@@ -65,6 +65,9 @@ namespace TPApp.Data
             modelBuilder.Entity<SanPhamCNTBCategory>()
                 .HasKey(e => new { e.SanPhamCNTBId, e.CatId });
 
+            modelBuilder.Entity<PartnerDeletedListing>()
+                .HasKey(e => new { e.SiteId, e.SourceId });
+
             modelBuilder.Entity<SysFuncRolesStatusPermission>()
                 .HasKey(e => new { e.FunctionId, e.RoleId, e.StatusId });
             // Configure Identity Mapping to existing User table
@@ -212,5 +215,6 @@ namespace TPApp.Data
         // Nhận tin từ sàn đối tác (Sàn Cần Thơ)
         public DbSet<PartnerListing> PartnerListings { get; set; } = null!;
         public DbSet<PartnerSyncState> PartnerSyncStates { get; set; } = null!;
+        public DbSet<PartnerDeletedListing> PartnerDeletedListings { get; set; } = null!;
     }
 }

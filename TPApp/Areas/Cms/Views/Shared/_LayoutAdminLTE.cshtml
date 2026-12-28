@@ -257,8 +257,48 @@
                     </li>
 
                     @{
+                        var integrationCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+                        bool isApiLogs = integrationCtrl == "ApiClientAdmin" && ViewContext.RouteData.Values["action"]?.ToString() == "Logs";
+                        bool isApiClients = integrationCtrl == "ApiClientAdmin" && !isApiLogs;
+                        bool isPartnerSync = integrationCtrl == "PartnerSyncAdmin";
+                        bool isIntegrationOpen = isApiLogs || isApiClients || isPartnerSync;
+                    }
+                    <li class="nav-item @(isIntegrationOpen ? "menu-open" : "")">
+                        <a href="#" class="nav-link @(isIntegrationOpen ? "active" : "")">
+                            <i class="nav-icon fas fa-network-wired"></i>
+                            <p>
+                                Quản lý tích hợp
+                                <i class="nav-arrow fas fa-angle-right"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="PartnerSyncAdmin" asp-action="Index"
+                                   class="nav-link @(isPartnerSync ? "active" : "")">
+                                    <i class="nav-icon fas fa-cloud-download-alt"></i>
+                                    <p>Nhận tin từ sàn đối tác</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Index"
+                                   class="nav-link @(isApiClients ? "active" : "")">
+                                    <i class="nav-icon fas fa-plug"></i>
+                                    <p>Kết nối API (bên thứ 3)</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Logs"
+                                   class="nav-link @(isApiLogs ? "active" : "")">
+                                    <i class="nav-icon fas fa-history"></i>
+                                    <p>Nhật ký gọi API</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    @{
                         var configCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
-                        bool isConfigOpen = configCtrl == "SystemParametersAdmin" || configCtrl == "LogsAdmin" || configCtrl == "SysFunctionAdmin" || configCtrl == "SysPermissionAdmin" || configCtrl == "CmsRoleAdmin" || configCtrl == "RootSiteAdmin" || configCtrl == "ApiClientAdmin";
+                        bool isConfigOpen = configCtrl == "SystemParametersAdmin" || configCtrl == "LogsAdmin" || configCtrl == "SysFunctionAdmin" || configCtrl == "SysPermissionAdmin" || configCtrl == "CmsRoleAdmin" || configCtrl == "RootSiteAdmin";
                     }
                     <li class="nav-item @(isConfigOpen ? "menu-open" : "")">
                         <a href="#" class="nav-link @(isConfigOpen ? "active" : "")">
@@ -309,13 +349,6 @@
                                    class="nav-link @(configCtrl == "LogsAdmin" ? "active" : "")">
                                     <i class="nav-icon fas fa-history"></i>
                                     <p>Nhật ký hệ thống</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-area="Cms" asp-controller="ApiClientAdmin" asp-action="Index"
-                                   class="nav-link @(configCtrl == "ApiClientAdmin" ? "active" : "")">
-                                    <i class="nav-icon fas fa-plug"></i>
-                                    <p>Kết nối API (bên thứ 3)</p>
                                 </a>
                             </li>
                         </ul>

@@ -48,6 +48,22 @@ namespace TPApp.Entities
         public DateTime LastSeenAt { get; set; }
     }
 
+    /// <summary>Tin đối tác đã xóa trong CMS. Giữ lại ID gốc để lần đồng bộ sau không lấy về nữa.</summary>
+    [Table("PartnerDeletedListings")]
+    public class PartnerDeletedListing
+    {
+        public int SiteId { get; set; }
+        public int SourceId { get; set; }
+
+        [MaxLength(200)]
+        public string? Name { get; set; }
+
+        public DateTime DeletedAt { get; set; }
+
+        [MaxLength(100)]
+        public string? DeletedBy { get; set; }
+    }
+
     /// <summary>Mốc đồng bộ của từng sàn đối tác.</summary>
     [Table("PartnerSyncStates")]
     public class PartnerSyncState

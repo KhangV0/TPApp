@@ -1,0 +1,32 @@
+@using TPApp.Services.OpenApi
+@model TPApp.Entities.PartnerListing
+@{
+    var p = Model.SanPham;
+    // Nội dung đã lọc mã độc khi lưu (PartnerHtml.Clean)
+    var sections = new (string Title, string? Html)[]
+    {
+        ("Mô tả ngắn", p.MoTaNgan), ("Mô tả", p.MoTa), ("Thông số kỹ thuật", p.ThongSo), ("Ưu điểm", p.UuDiem),
+        ("Khách hàng mục tiêu", p.TargetCustomer), ("Hình thức hợp tác", p.CooperationType), ("Mục tiêu hợp tác", p.CooperationGoal),
+    };
+}
+<h5>@p.Name</h5>
+<table class="table table-sm">
+    <tr><th width="180">Mã tin</th><td>@p.Code</td></tr>
+    <tr><th>Loại</th><td>@OpenDataLookupService.ProductTypeName(p.ProductType)</td></tr>
+    <tr><th>Nhà cung ứng</th><td>@(Model.OrganizationName ?? "—")</td></tr>
+    <tr><th>Danh mục ở sàn nguồn</th><td>@(Model.SourceCategories ?? "—") @if (p.CategoryId == null) { <span class="badge bg-warning text-dark">Chưa khớp danh mục của sàn</span> }</td></tr>
+    <tr><th>Xuất xứ</th><td>@(p.XuatXu ?? "—")</td></tr>
+    <tr>
+        <th>Trang gốc</th>
+        <td class="text-break">@if (Model.SourceUrl != null) { <a href="@Model.SourceUrl" target="_blank" rel="noopener">@Model.SourceUrl</a> } else { <text>—</text> }</td>
+    </tr>
+</table>
+@if (p.QuyTrinhHinhAnh != null)
+{
+    <img src="@p.QuyTrinhHinhAnh" alt="@p.Name" class="img-fluid mb-3" style="max-height:260px" />
+}
+@foreach (var s in sections.Where(s => !string.IsNullOrWhiteSpace(s.Html)))
+{
+    <h6 class="fw-bold mt-3">@s.Title</h6>
+    <div style="overflow-x:auto">@Html.Raw(s.Html)</div>
+}
