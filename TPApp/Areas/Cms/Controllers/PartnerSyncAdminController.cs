@@ -142,19 +142,15 @@ namespace TPApp.Areas.Cms.Controllers
                     return Json(new { success = false, message = "Đổi địa chỉ API thì phải nhập lại mật khẩu kết nối." });
             }
 
-            var setting = await _context.PartnerSettings.FirstOrDefaultAsync(x => x.SiteId == _options.SiteId);
-            if (setting == null)
+            var values = new Dictionary<string, string>
             {
-                setting = new PartnerSetting { SiteId = _options.SiteId };
-                _context.PartnerSettings.Add(setting);
-            }
-            setting.BaseUrl = baseUrl;
-            setting.ClientId = clientId;
-            if (!string.IsNullOrEmpty(clientSecret)) setting.ClientSecret = clientSecret;
-            setting.Enabled = enabled;
-            setting.DailyHour = dailyHour;
-            setting.Modified = DateTime.Now;
-            setting.Modifier = User.Identity?.Name;
+                [PartnerParameters.ApiBase] = baseUrl,
+                [PartnerParameters.ClientId] = clientId,
+                [PartnerParameters.Enabled] = enabled ? "1" : "0",
+                [PartnerParameters.DailyHour] = dailyHour.ToString(),
+            };
+            if (!string.IsNullOrEmpty(clientSecret)) values[PartnerParameters.Secret] = clientSecret;
+            await SaveParametersAsync(values);
 
             if (urlChanged)
             {
@@ -192,6 +188,36 @@ namespace TPApp.Areas.Cms.Controllers
             }
         }
 
+        /// <summary>Ghi vào Tham số hệ thống; nơi gọi tự SaveChanges.</summary>
+        private async Task SaveParametersAsync(Dictionary<string, string> values)
+        {
+            var names = values.Keys.ToDictionary(k => PartnerParameters.Name(_options.CodePrefix, k));
+            var rows = await _context.SystemParameters.Where(x => names.Keys.Contains(x.Name)).OrderBy(x => x.ID).ToListAsync();
+            foreach (var (name, key) in names)
+            {
+                // Cùng dòng mà PartnerSyncOptionsSetup sẽ đọc.
+                var row = rows.FirstOrDefault(x => x.Name == name && x.Activated) ?? rows.FirstOrDefault(x => x.Name == name);
+                if (row == null)
+                {
+                    row = new SystemParameter
+                    {
+                        Name = name,
+                        Description = $"Kết nối {_options.SiteName}",
+                        Domain = "techport",
+                        IsSystem = true,
+                        LanguageId = 1,
+                        ParentId = 0,
+                        SiteId = MainSiteId,
+                    };
+                    _context.SystemParameters.Add(row);
+                }
+                row.Val = values[key];
+                row.Activated = true;
+            }
+        }
+
+        private int MainSiteId => int.TryParse(_configuration["AppSettings:SiteId"], out var id) ? id : 1;
+
         private async Task WriteLog(string content)
         {
             _context.Logs.Add(new Log
@@ -205,7 +231,7 @@ namespace TPApp.Areas.Cms.Controllers
                 Domain = HttpContext.Request.Host.Value,
                 LanguageId = 1,
                 ParentId = 0,
-                SiteId = int.TryParse(_configuration["AppSettings:SiteId"], out var id) ? id : 1,
+                SiteId = MainSiteId,
             });
             await _context.SaveChangesAsync();
         }

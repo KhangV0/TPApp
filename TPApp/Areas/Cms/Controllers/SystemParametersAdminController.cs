@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TPApp.Data;
 using TPApp.Entities;
+using TPApp.Services.PartnerSync;
 
 namespace TPApp.Areas.Cms.Controllers
 {
@@ -54,7 +55,8 @@ namespace TPApp.Areas.Cms.Controllers
                 var kw = keyword.Trim().ToLower();
                 query = query.Where(x => 
                     (x.Name != null && x.Name.ToLower().Contains(kw)) ||
-                    (x.Val != null && x.Val.ToLower().Contains(kw)) ||
+                    (x.Val != null && x.Val.ToLower().Contains(kw)
+                        && !(x.Name.StartsWith("PARTNER_") && x.Name.EndsWith("_SECRET"))) ||
                     (x.Description != null && x.Description.ToLower().Contains(kw)));
             }
             if (!string.IsNullOrWhiteSpace(domain))
@@ -142,8 +144,13 @@ namespace TPApp.Areas.Cms.Controllers
                     if (exists)
                         return Json(new { success = false, message = "Tên tham số đã tồn tại trong domain này." });
 
+                    // Mật khẩu đối tác hiển thị dạng che: giữ nguyên nếu không nhập giá trị mới
+                    var keepSecret = PartnerParameters.IsSecret(entity.Name) && model.Val == PartnerParameters.Mask;
+                    if (keepSecret && model.Name != entity.Name)
+                        return Json(new { success = false, message = "Đổi tên tham số mật khẩu thì phải nhập lại giá trị." });
+
                     entity.Name = model.Name;
-                    entity.Val = model.Val;
+                    if (!keepSecret) entity.Val = model.Val;
                     entity.Val2 = model.Val2;
                     entity.Domain = model.Domain;
                     entity.Description = model.Description;
@@ -184,6 +191,8 @@ namespace TPApp.Areas.Cms.Controllers
         {
             var entity = await _context.SystemParameters.FindAsync(id);
             if (entity == null) return NotFound();
+            _context.Entry(entity).State = EntityState.Detached;
+            entity.Val = PartnerParameters.Display(entity.Name, entity.Val);
             return Json(entity);
         }
     }

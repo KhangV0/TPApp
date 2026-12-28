@@ -268,18 +268,34 @@ namespace TPApp.Tests.PartnerSync
         }
 
         [Fact]
-        public async Task CmsSettings_OverrideAppSettings_ButKeepSecretWhenNotSet()
+        public async Task SystemParameters_OverrideAppSettings_IgnoringEmptyInvalidAndInactive()
         {
             await using var db = Db();
-            db.PartnerSettings.Add(new PartnerSetting { SiteId = PartnerSite, BaseUrl = "https://b.test/api/v1", ClientId = "cms", Enabled = true, DailyHour = 5 });
+            void Add(string name, string val, bool active = true) =>
+                db.SystemParameters.Add(new SystemParameter { Name = "PARTNER_CT_" + name, Val = val, Activated = active, Domain = "techport" });
+            Add("API_BASE", "https://b.test/api/v1");
+            Add("CLIENT_ID", "cms");
+            Add("SECRET", "");
+            Add("ENABLED", "1");
+            Add("DAILY_HOUR", "99");
+            Add("FULL_SYNC_DAYS", "3");
+            Add("REQUESTS_PER_MINUTE", "10", active: false);
             await db.SaveChangesAsync();
 
-            var options = new PartnerSyncOptions { SiteId = PartnerSite, ClientId = "file", ClientSecret = "x" };
+            var options = new PartnerSyncOptions { ClientId = "file", ClientSecret = "x" };
             new PartnerSyncOptionsSetup(db).Configure(options);
 
-            Assert.Equal(("https://b.test/api/v1", "cms", "x", true, 5),
-                (options.BaseUrl, options.ClientId, options.ClientSecret, options.Enabled, options.DailyHour));
+            Assert.Equal(("https://b.test/api/v1", "cms", "x", true), (options.BaseUrl, options.ClientId, options.ClientSecret, options.Enabled));
+            Assert.Equal((2, 3, 50), (options.DailyHour, options.FullSyncIntervalDays, options.RequestsPerMinute));
         }
+
+        [Theory]
+        [InlineData("PARTNER_CT_SECRET", "abc", PartnerParameters.Mask)]
+        [InlineData("PARTNER_CT_SECRET", "", "")]
+        [InlineData("PARTNER_CT_CLIENT_ID", "abc", "abc")]
+        [InlineData("SMTP_HOST", "abc", "abc")]
+        public void PartnerSecret_IsMasked(string name, string val, string shown) =>
+            Assert.Equal(shown, PartnerParameters.Display(name, val));
 
         [Fact]
         public async Task TooManyRequests_IsRetried()

@@ -2,7 +2,7 @@ namespace TPApp.Configuration
 {
     /// <summary>
     /// Nhận tin từ sàn đối tác (Sàn Cần Thơ). Section "PartnerSync" trong appsettings.json của máy chủ;
-    /// phần khai báo trong CMS (bảng PartnerSettings) được ưu tiên hơn, xem PartnerSyncOptionsSetup.
+    /// Tham số hệ thống PARTNER_CT_* (SYS_PARAMETERS) được ưu tiên hơn, xem PartnerSyncOptionsSetup.
     /// KHÔNG ghi ClientSecret vào mã nguồn.
     /// </summary>
     public class PartnerSyncOptions

@@ -192,6 +192,9 @@ else if (Model.State?.LastMessage?.StartsWith("Lỗi:") == true)
                     <input name="dailyHour" type="number" min="0" max="23" value="@o.DailyHour" class="form-control form-control-sm" style="width:80px" aria-label="Giờ lấy tin" required />
                     <span>giờ</span>
                 </div>
+                <div class="form-text mt-3">
+                    Lưu trong <a asp-area="Cms" asp-controller="SystemParametersAdmin" asp-action="Index" asp-route-keyword="@($"PARTNER_{o.CodePrefix}_")">Tham số hệ thống</a>.
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>

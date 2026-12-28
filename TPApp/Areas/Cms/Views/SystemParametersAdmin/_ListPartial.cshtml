@@ -18,7 +18,7 @@ else
             <td>
                 <strong>@item.Name</strong>
             </td>
-            <td>@item.Val</td>
+            <td>@TPApp.Services.PartnerSync.PartnerParameters.Display(item.Name, item.Val)</td>
             <td>@item.Domain</td>
             <td>@item.Description</td>
             <td class="text-center">
@@ -36,7 +36,7 @@ else
                     <a href="#" class="btn btn-outline-primary btn-sm btn-edit" 
                        data-id="@item.ID" 
                        data-name="@item.Name" 
-                       data-val="@item.Val" 
+                       data-val="@TPApp.Services.PartnerSync.PartnerParameters.Display(item.Name, item.Val)" 
                        data-val2="@item.Val2" 
                        data-domain="@item.Domain" 
                        data-description="@item.Description" 

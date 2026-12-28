@@ -216,6 +216,5 @@ namespace TPApp.Data
         public DbSet<PartnerListing> PartnerListings { get; set; } = null!;
         public DbSet<PartnerSyncState> PartnerSyncStates { get; set; } = null!;
         public DbSet<PartnerDeletedListing> PartnerDeletedListings { get; set; } = null!;
-        public DbSet<PartnerSetting> PartnerSettings { get; set; } = null!;
     }
 }
