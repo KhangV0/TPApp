@@ -1,8 +1,9 @@
 namespace TPApp.Configuration
 {
     /// <summary>
-    /// Nhận tin từ sàn đối tác (Sàn Cần Thơ). Section "PartnerSync" trong appsettings.json của máy chủ.
-    /// Thiếu section thì tính năng tắt. KHÔNG ghi ClientSecret vào mã nguồn.
+    /// Nhận tin từ sàn đối tác (Sàn Cần Thơ). Section "PartnerSync" trong appsettings.json của máy chủ;
+    /// phần khai báo trong CMS (bảng PartnerSettings) được ưu tiên hơn, xem PartnerSyncOptionsSetup.
+    /// KHÔNG ghi ClientSecret vào mã nguồn.
     /// </summary>
     public class PartnerSyncOptions
     {
@@ -36,14 +37,17 @@ namespace TPApp.Configuration
         public string? Validate(int mainSiteId)
         {
             if (string.IsNullOrWhiteSpace(ClientId) || string.IsNullOrWhiteSpace(ClientSecret))
-                return "Chưa cấu hình tài khoản API (PartnerSync:ClientId, PartnerSync:ClientSecret).";
-            // Mật khẩu gửi kèm mỗi request nên bắt buộc HTTPS (trừ máy phát triển).
-            if (!Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
-                return "PartnerSync:BaseUrl phải là địa chỉ https.";
+                return $"Chưa kết nối với {SiteName}";
+            if (!IsValidBaseUrl(BaseUrl))
+                return "Địa chỉ API phải bắt đầu bằng https://.";
             if (SiteId == mainSiteId)
                 return "PartnerSync:SiteId trùng với SiteId của site chính.";
             return null;
         }
+
+        /// <summary>Mật khẩu gửi kèm mỗi request nên bắt buộc HTTPS (trừ máy phát triển).</summary>
+        public static bool IsValidBaseUrl(string? url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
     }
 }

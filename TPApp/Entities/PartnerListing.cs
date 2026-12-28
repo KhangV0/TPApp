@@ -64,6 +64,31 @@ namespace TPApp.Entities
         public string? DeletedBy { get; set; }
     }
 
+    /// <summary>Thông tin kết nối API của sàn đối tác, khai báo trong CMS.</summary>
+    [Table("PartnerSettings")]
+    public class PartnerSetting
+    {
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
+        public int SiteId { get; set; }
+
+        [MaxLength(500)]
+        public string BaseUrl { get; set; } = "";
+
+        [MaxLength(200)]
+        public string? ClientId { get; set; }
+
+        /// <summary>Phải gửi nguyên bản cho sàn đối tác nên không băm được. Không trả giá trị này ra giao diện hay nhật ký.</summary>
+        [MaxLength(500)]
+        public string? ClientSecret { get; set; }
+
+        public bool Enabled { get; set; }
+        public int DailyHour { get; set; }
+        public DateTime Modified { get; set; }
+
+        [MaxLength(100)]
+        public string? Modifier { get; set; }
+    }
+
     /// <summary>Mốc đồng bộ của từng sàn đối tác.</summary>
     [Table("PartnerSyncStates")]
     public class PartnerSyncState

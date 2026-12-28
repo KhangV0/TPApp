@@ -24,15 +24,17 @@ namespace TPApp.Areas.Cms.Controllers
         private readonly AppDbContext _context;
         private readonly PartnerSyncOptions _options;
         private readonly PartnerSyncService _sync;
+        private readonly PartnerApiClient _api;
         private readonly PartnerSyncTrigger _trigger;
         private readonly IConfiguration _configuration;
 
         public PartnerSyncAdminController(AppDbContext context, IOptionsSnapshot<PartnerSyncOptions> options,
-            PartnerSyncService sync, PartnerSyncTrigger trigger, IConfiguration configuration)
+            PartnerSyncService sync, PartnerApiClient api, PartnerSyncTrigger trigger, IConfiguration configuration)
         {
             _context = context;
             _options = options.Value;
             _sync = sync;
+            _api = api;
             _trigger = trigger;
             _configuration = configuration;
         }
@@ -109,12 +111,95 @@ namespace TPApp.Areas.Cms.Controllers
             if (!_trigger.TryRequest(full))
                 return Json(new { success = false, message = "Đang lấy tin, vui lòng chờ lần chạy này xong." });
 
+            await WriteLog($"Lấy tin sàn đối tác ({(full ? "toàn bộ" : "phần thay đổi")})");
+            return Json(new { success = true, message = "Đã bắt đầu lấy tin. Tải lại trang sau ít phút để xem kết quả." });
+        }
+
+        /// <summary>Lưu thông tin kết nối. Để trống mật khẩu = giữ mật khẩu cũ.</summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveSettings(string? baseUrl, string? clientId, string? clientSecret, bool enabled, int dailyHour)
+        {
+            baseUrl = baseUrl?.Trim().TrimEnd('/');
+            clientId = clientId?.Trim();
+            clientSecret = clientSecret?.Trim();
+
+            if (!PartnerSyncOptions.IsValidBaseUrl(baseUrl) || baseUrl!.Length > 500)
+                return Json(new { success = false, message = "Địa chỉ API phải bắt đầu bằng https://." });
+            if (string.IsNullOrEmpty(clientId) || clientId.Length > 200)
+                return Json(new { success = false, message = "Vui lòng nhập mã kết nối (client_id)." });
+            if (clientSecret?.Length > 500)
+                return Json(new { success = false, message = "Mật khẩu kết nối quá dài." });
+            if (dailyHour is < 0 or > 23)
+                return Json(new { success = false, message = "Giờ lấy tin phải từ 0 đến 23." });
+
+            var urlChanged = !string.Equals(baseUrl, _options.BaseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(clientSecret))
+            {
+                if (string.IsNullOrEmpty(_options.ClientSecret))
+                    return Json(new { success = false, message = "Vui lòng nhập mật khẩu kết nối (client_secret)." });
+                // Không gửi mật khẩu cũ sang một địa chỉ mới.
+                if (urlChanged)
+                    return Json(new { success = false, message = "Đổi địa chỉ API thì phải nhập lại mật khẩu kết nối." });
+            }
+
+            var setting = await _context.PartnerSettings.FirstOrDefaultAsync(x => x.SiteId == _options.SiteId);
+            if (setting == null)
+            {
+                setting = new PartnerSetting { SiteId = _options.SiteId };
+                _context.PartnerSettings.Add(setting);
+            }
+            setting.BaseUrl = baseUrl;
+            setting.ClientId = clientId;
+            if (!string.IsNullOrEmpty(clientSecret)) setting.ClientSecret = clientSecret;
+            setting.Enabled = enabled;
+            setting.DailyHour = dailyHour;
+            setting.Modified = DateTime.Now;
+            setting.Modifier = User.Identity?.Name;
+
+            if (urlChanged)
+            {
+                // Mốc cũ thuộc địa chỉ cũ: lần sau lấy lại toàn bộ.
+                var state = await _context.PartnerSyncStates.FirstOrDefaultAsync(x => x.SiteId == _options.SiteId);
+                if (state != null) state.LastServerTime = null;
+            }
+            await WriteLog($"Khai báo kết nối {_options.SiteName}: {baseUrl}, lịch hằng ngày {(enabled ? $"bật, {dailyHour} giờ" : "tắt")}");
+            return Json(new { success = true, message = "Đã lưu thông tin kết nối." });
+        }
+
+        /// <summary>Gọi thử API bằng thông tin đã lưu, không ghi dữ liệu.</summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> TestConnection()
+        {
+            if (_sync.ConfigurationError is { } error)
+                return Json(new { success = false, message = error });
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
+            timeout.CancelAfter(TimeSpan.FromSeconds(20));
+            try
+            {
+                var page = await _api.GetPageAsync(1, 1, null, timeout.Token);
+                return Json(new { success = true, message = $"Kết nối thành công với {_options.SiteName}. Có {page.Total:N0} tin công nghệ." });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+            {
+                var reason = ex switch
+                {
+                    OperationCanceledException => "Sàn đối tác không trả lời.",
+                    System.Text.Json.JsonException => "Địa chỉ API trả về nội dung không đúng định dạng.",
+                    _ => ex.Message,
+                };
+                return Json(new { success = false, message = "Chưa kết nối được. " + reason });
+            }
+        }
+
+        private async Task WriteLog(string content)
+        {
             _context.Logs.Add(new Log
             {
                 FunctionID = LogFunctionId,
                 ActTime = DateTime.Now,
                 EventID = 2,
-                Content = $"Lấy tin sàn đối tác ({(full ? "toàn bộ" : "phần thay đổi")})",
+                Content = content,
                 ClientIP = HttpContext.Connection.RemoteIpAddress?.ToString(),
                 UserName = User.Identity?.Name,
                 Domain = HttpContext.Request.Host.Value,
@@ -123,7 +208,6 @@ namespace TPApp.Areas.Cms.Controllers
                 SiteId = int.TryParse(_configuration["AppSettings:SiteId"], out var id) ? id : 1,
             });
             await _context.SaveChangesAsync();
-            return Json(new { success = true, message = "Đã bắt đầu lấy tin. Tải lại trang sau ít phút để xem kết quả." });
         }
     }
 }

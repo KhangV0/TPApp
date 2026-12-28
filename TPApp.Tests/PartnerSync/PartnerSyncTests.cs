@@ -268,6 +268,20 @@ namespace TPApp.Tests.PartnerSync
         }
 
         [Fact]
+        public async Task CmsSettings_OverrideAppSettings_ButKeepSecretWhenNotSet()
+        {
+            await using var db = Db();
+            db.PartnerSettings.Add(new PartnerSetting { SiteId = PartnerSite, BaseUrl = "https://b.test/api/v1", ClientId = "cms", Enabled = true, DailyHour = 5 });
+            await db.SaveChangesAsync();
+
+            var options = new PartnerSyncOptions { SiteId = PartnerSite, ClientId = "file", ClientSecret = "x" };
+            new PartnerSyncOptionsSetup(db).Configure(options);
+
+            Assert.Equal(("https://b.test/api/v1", "cms", "x", true, 5),
+                (options.BaseUrl, options.ClientId, options.ClientSecret, options.Enabled, options.DailyHour));
+        }
+
+        [Fact]
         public async Task TooManyRequests_IsRetried()
         {
             _api.TooManyRequestsOnce = true;

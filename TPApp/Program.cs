@@ -148,6 +148,7 @@ TPApp.Services.OpenApi.OpenApiSetup.AddOpenDataApi(builder.Services, builder.Con
 
 // --- Nhận tin từ sàn đối tác (Sàn Cần Thơ) — mặc định tắt lịch tự động ---
 builder.Services.Configure<TPApp.Configuration.PartnerSyncOptions>(builder.Configuration.GetSection(TPApp.Configuration.PartnerSyncOptions.SectionName));
+builder.Services.AddScoped<Microsoft.Extensions.Options.IConfigureOptions<TPApp.Configuration.PartnerSyncOptions>, TPApp.Services.PartnerSync.PartnerSyncOptionsSetup>();
 builder.Services.AddHttpClient(TPApp.Services.PartnerSync.PartnerApiClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(60))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<TPApp.Services.PartnerSync.PartnerApiClient>();

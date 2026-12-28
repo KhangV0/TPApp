@@ -10,7 +10,10 @@
 
 @if (Model.ConfigurationError != null)
 {
-    <div class="alert alert-warning">@Model.ConfigurationError</div>
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+        <span>@Model.ConfigurationError</span>
+        <button type="button" class="btn btn-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#modalSettings"><i class="fas fa-plug"></i> Khai báo kết nối</button>
+    </div>
 }
 else if (Model.State?.LastMessage?.StartsWith("Lỗi:") == true)
 {
@@ -23,6 +26,10 @@ else if (Model.State?.LastMessage?.StartsWith("Lỗi:") == true)
         <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="collapse" data-bs-target="#syncInfo"
                 aria-expanded="false" aria-controls="syncInfo" title="Thông tin lấy tin" aria-label="Thông tin lấy tin"><i class="fas fa-circle-info"></i></button>
         <div class="ms-auto d-flex gap-2">
+            @if (Model.ConfigurationError == null)
+            {
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalSettings"><i class="fas fa-gear"></i> Khai báo kết nối</button>
+            }
             @if (Model.IsRunning)
             {
                 <span class="badge bg-info text-dark"><i class="fas fa-spinner fa-spin"></i> Đang lấy tin</span>
@@ -155,6 +162,45 @@ else if (Model.State?.LastMessage?.StartsWith("Lỗi:") == true)
     </div>
 </div>
 
+<div class="modal fade" id="modalSettings" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="formSettings" autocomplete="off">
+            <div class="modal-header">
+                <h5 class="modal-title">Khai báo kết nối @o.SiteName</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="setBaseUrl">Địa chỉ API</label>
+                    <input id="setBaseUrl" name="baseUrl" class="form-control" value="@o.BaseUrl" maxlength="500" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="setClientId">Mã kết nối (client_id)</label>
+                    <input id="setClientId" name="clientId" class="form-control" value="@o.ClientId" maxlength="200" autocomplete="off" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="setClientSecret">Mật khẩu kết nối (client_secret)</label>
+                    <input id="setClientSecret" name="clientSecret" type="password" class="form-control" maxlength="500" autocomplete="new-password"
+                           placeholder="@(string.IsNullOrEmpty(o.ClientSecret) ? "" : "Để trống nếu không đổi")" required="@string.IsNullOrEmpty(o.ClientSecret)" />
+                    <div class="form-text">Do @o.SiteName cấp.</div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="form-check form-switch mb-0">
+                        <input id="setEnabled" name="enabled" type="checkbox" class="form-check-input" value="true" checked="@o.Enabled" />
+                        <label class="form-check-label" for="setEnabled">Tự động lấy tin hằng ngày, từ</label>
+                    </div>
+                    <input name="dailyHour" type="number" min="0" max="23" value="@o.DailyHour" class="form-control form-control-sm" style="width:80px" aria-label="Giờ lấy tin" required />
+                    <span>giờ</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary" id="btnSaveSettings"><i class="fas fa-save"></i> Lưu và kiểm tra kết nối</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal fade" id="modalPreview" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
@@ -172,6 +218,20 @@ else if (Model.State?.LastMessage?.StartsWith("Lỗi:") == true)
     <script>
         $(function () {
             $('#listContainer').on('partner:reload', function () { setTimeout(function () { location.reload(); }, 1200); });
+            $('#formSettings').on('submit', function (e) {
+                e.preventDefault();
+                var button = $('#btnSaveSettings').prop('disabled', true);
+                var token = { __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() };
+                function fail() { toastr.error('Lỗi kết nối máy chủ!'); button.prop('disabled', false); }
+                $.post('@Url.Action("SaveSettings", "PartnerSyncAdmin", new { area = "Cms" })', $(this).serialize() + '&' + $.param(token)).done(function (r) {
+                    if (!r.success) { toastr.error(r.message); button.prop('disabled', false); return; }
+                    toastr.info(r.message + ' Đang kiểm tra kết nối...');
+                    $.post('@Url.Action("TestConnection", "PartnerSyncAdmin", new { area = "Cms" })', token).done(function (t) {
+                        Swal.fire({ icon: t.success ? 'success' : 'warning', title: t.success ? 'Đã kết nối' : 'Đã lưu, chưa kết nối được', text: t.message })
+                            .then(function () { location.reload(); });
+                    }).fail(fail);
+                }).fail(fail);
+            });
             function deleteListings(ids) {
                 if (!ids.length) { toastr.warning('Chưa chọn tin nào.'); return; }
                 Swal.fire({
